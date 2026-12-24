@@ -600,7 +600,7 @@
           </div>
         </button>
 
-        <button class="setting-row" onclick="openModal('backupModal')">
+        <button class="setting-row" onclick="openBackupModal()">
           <div class="setting-left">
             <div class="setting-ico"><svg class="ico ico-lg" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
             <div><div class="setting-title">Cadangan Data</div><div class="setting-sub">Backup & restore JSON</div></div>
@@ -741,11 +741,25 @@
         <div class="modal-title"><div class="menu-ico"><svg class="ico" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div><span>Cadangan Data</span></div>
         <button class="icon-btn" onclick="closeModal('backupModal')"><svg class="ico" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
       </div>
-      <div style="display:flex; flex-direction:column; gap:10px;">
-        <button class="btn" onclick="exportBackup()"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg><span>Export Data (JSON)</span></button>
-        <button class="btn btn-outline" onclick="document.getElementById('importFile').click()"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg><span>Import Data (JSON)</span></button>
-        <button class="btn btn-danger" onclick="confirmResetAll()"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg><span>Reset Semua Data</span></button>
+      <div class="preview-box" style="margin-bottom:14px;">
+        <div class="preview-row"><span>Total Transaksi</span><strong id="backupTrxCount">0 data</strong></div>
+        <div class="preview-row"><span>Lokasi Simpan</span><strong>Folder Download</strong></div>
       </div>
+      <div class="settings-list" style="box-shadow:none; margin-bottom:12px;">
+        <button class="setting-row" onclick="exportBackup()" style="padding:14px;">
+          <div class="setting-left">
+            <div class="setting-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></div>
+            <div><div class="setting-title" style="font-size:14px;">Export Data (JSON)</div><div class="setting-sub">Simpan cadangan ke folder Download</div></div>
+          </div>
+        </button>
+        <button class="setting-row" onclick="document.getElementById('importFile').click()" style="padding:14px;">
+          <div class="setting-left">
+            <div class="setting-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></svg></div>
+            <div><div class="setting-title" style="font-size:14px;">Import Data (JSON)</div><div class="setting-sub">Pulihkan data dari file backup</div></div>
+          </div>
+        </button>
+      </div>
+      <button class="btn btn-danger" onclick="confirmResetAll()"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg><span>Reset Semua Data</span></button>
     </div>
   </div>
 
@@ -1467,20 +1481,41 @@
     }
 
     // --- Backup & Reset ---
+    function openBackupModal() {
+      const cnt = document.getElementById('backupTrxCount');
+      if (cnt) cnt.textContent = (Array.isArray(data.transactions) ? data.transactions.length : 0) + ' data';
+      openModal('backupModal');
+    }
+
     function exportBackup() {
       const payload = {
         modalBalance: Number(data.modalBalance) || 0,
         transactions: Array.isArray(data.transactions) ? data.transactions : []
       };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const filename = `backup-catatan-saldo-${new Date().toISOString().slice(0, 10)}.json`;
+
+      if (window.AndroidFile && typeof window.AndroidFile.saveJson === 'function') {
+        const res = String(window.AndroidFile.saveJson(filename, jsonStr) || '');
+        closeModal('backupModal');
+        if (res.startsWith('OK:')) {
+          showPopup('File tersimpan di:
+' + res.slice(3), 'success', 'Export Berhasil');
+        } else {
+          showPopup('Gagal menyimpan file: ' + res.replace(/^ERR:/, ''), 'error', 'Export Gagal');
+        }
+        return;
+      }
+
+      const blob = new Blob([jsonStr], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `backup-catatan-saldo-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
       closeModal('backupModal');
-      showPopup('Backup JSON diunduh (tanpa pengaturan kunci).', 'success');
+      showPopup('Backup JSON diunduh (mode browser).', 'success');
     }
 
     function importBackup(event) {

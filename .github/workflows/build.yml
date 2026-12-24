@@ -36,7 +36,15 @@ jobs:
           cat << 'JAVA' > android/app/src/main/java/com/abdroxzi/catatansaldo/MainActivity.java
           package com.abdroxzi.catatansaldo;
 
+          import android.content.ContentValues;
+          import android.net.Uri;
+          import android.os.Build;
           import android.os.Bundle;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
+          import java.nio.charset.StandardCharsets;
           import android.webkit.JavascriptInterface;
           import android.webkit.WebView;
           import androidx.annotation.NonNull;
@@ -55,6 +63,7 @@ jobs:
                   if (webView != null) {
                       webView.addJavascriptInterface(new NativeCacheBridge(), "AndroidCache");
                       webView.addJavascriptInterface(new NativeBiometricBridge(), "AndroidBiometric");
+                      webView.addJavascriptInterface(new NativeFileBridge(), "AndroidFile");
                   }
               }
 
@@ -144,6 +153,43 @@ jobs:
 
                           prompt.authenticate(info);
                       });
+                  }
+              }
+
+              public class NativeFileBridge {
+                  @JavascriptInterface
+                  public String saveJson(String filename, String content) {
+                      try {
+                          byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                              ContentValues values = new ContentValues();
+                              values.put(MediaStore.Downloads.DISPLAY_NAME, filename);
+                              values.put(MediaStore.Downloads.MIME_TYPE, "application/json");
+                              values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                              Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                              if (uri != null) {
+                                  try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                                      if (os != null) {
+                                          os.write(bytes);
+                                          os.flush();
+                                          return "OK:Download/" + filename;
+                                      }
+                                  }
+                              }
+                          } else {
+                              File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                              if (!dir.exists()) dir.mkdirs();
+                              File out = new File(dir, filename);
+                              try (FileOutputStream fos = new FileOutputStream(out)) {
+                                  fos.write(bytes);
+                                  fos.flush();
+                                  return "OK:Download/" + filename;
+                              }
+                          }
+                      } catch (Exception e) {
+                          return "ERR:" + e.getMessage();
+                      }
+                      return "ERR:Gagal menyimpan file";
                   }
               }
           }
