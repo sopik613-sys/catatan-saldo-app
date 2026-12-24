@@ -20,8 +20,10 @@ jobs:
       - name: Install & Sync Capacitor
         run: |
           npm ci || npm install
-          if [ ! -d "android" ]; then
+          if [ ! -f "capacitor.config.json" ]; then
             npx cap init "Catatan Saldo" "com.abdroxzi.catatansaldo" --web-dir www
+          fi
+          if [ ! -d "android" ]; then
             npx cap add android
           fi
           npx cap sync android
