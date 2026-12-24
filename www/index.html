@@ -1223,7 +1223,6 @@
       const title = escapeHtml(item.note || 'Transfer');
       const profit = calcProfit(item);
       const subParts = [shortDate];
-      if (item.customer) subParts.push(escapeHtml(item.customer));
       if (profit) subParts.push('Fee ' + rupiah(profit));
 
       return (
