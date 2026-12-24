@@ -688,7 +688,7 @@
           <button type="button" class="pill platform-chip" data-platform="GoPay" onclick="setPlatform('GoPay')">GoPay</button>
         </div>
       </div>
-      <div id="trxPreview" class="preview-box preview-empty">Pilih nominal untuk melihat rincian modal, untung, dan total bayar pembeli.</div>
+      <div id="trxPreview" class="preview-box preview-empty">Pilih nominal untuk melihat rincian modal, fee, dan total bayar pembeli.</div>
       <button class="btn" onclick="saveTransaction()"><svg class="ico" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>Simpan Transaksi</span></button>
     </div>
   </div>
@@ -987,21 +987,6 @@
       openModal('trxModal');
     }
 
-    function addAdmin(n) {
-      const el = document.getElementById('trxAdmin');
-      const v = parseRibuan(el.value) + n;
-      adminManual = true;
-      el.value = v ? v.toLocaleString('id-ID') : '';
-      updateTrxPreview();
-    }
-
-    function setAdmin(n) {
-      const el = document.getElementById('trxAdmin');
-      adminManual = false;
-      el.value = n ? n.toLocaleString('id-ID') : '';
-      updateTrxPreview();
-    }
-
     function addNominal(n) {
       const el = document.getElementById('trxNominal');
       const v = parseRibuan(el.value) + n;
@@ -1231,7 +1216,7 @@
       const profit = calcProfit(item);
       const subParts = [shortDate];
       if (item.customer) subParts.push(escapeHtml(item.customer));
-      if (profit) subParts.push('Profit ' + rupiah(profit));
+      if (profit) subParts.push('Fee ' + rupiah(profit));
 
       return (
         `<div class="act-row${withActions ? ' card-item' : ''}">` +
