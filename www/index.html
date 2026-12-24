@@ -681,7 +681,7 @@
       </div>
       <div class="form-group">
         <label>Platform / Tujuan</label>
-        <input type="text" id="trxNote" placeholder="Pilih di bawah atau ketik manual" style="margin-bottom:8px;" />
+        <input type="text" id="trxNote" placeholder="Pilih di bawah atau ketik manual" oninput="syncPlatformChips()" style="margin-bottom:8px;" />
         <div class="pill-row">
           <button type="button" class="pill platform-chip" data-platform="DANA" onclick="setPlatform('DANA')">DANA</button>
           <button type="button" class="pill platform-chip" data-platform="SeaBank" onclick="setPlatform('SeaBank')">SeaBank</button>
@@ -1003,6 +1003,13 @@
       el.focus();
     }
 
+    function syncPlatformChips() {
+      const val = (document.getElementById('trxNote').value || '').trim().toLowerCase();
+      document.querySelectorAll('#trxModal .platform-chip').forEach(b => {
+        b.classList.toggle('active', b.dataset.platform.toLowerCase() === val);
+      });
+    }
+
     function setPlatform(name) {
       document.getElementById('trxNote').value = name;
       document.querySelectorAll('#trxModal .platform-chip').forEach(b => {
@@ -1039,7 +1046,7 @@
       const box = document.getElementById('trxPreview');
       if (!nom) {
         box.className = 'preview-box preview-empty';
-        box.textContent = 'Isi nominal untuk melihat perubahan saldo modal & profit.';
+        box.textContent = 'Pilih nominal untuk melihat rincian modal, fee, dan total bayar pembeli.';
         return;
       }
       box.className = 'preview-box';
