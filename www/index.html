@@ -445,8 +445,8 @@
     #appToast.success { border-color: var(--primary-border); color: var(--primary-bright); }
     #appToast.error { border-color: var(--danger-border); color: var(--danger); }
 
-    .kb-open .modal-bg.show { align-items: flex-start; padding-top: 18px; }
-    .kb-open .modal { max-height: 55vh; }
+    .kb-open .modal-bg.show { align-items: flex-start; padding-top: 12px; }
+    .kb-open .modal { max-height: calc(100vh - 280px); max-height: 68dvh; scroll-padding-bottom: 24px; }
   </style>
 </head>
 <body>
@@ -646,13 +646,21 @@
         <div class="modal-title"><div class="menu-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M7 17L17 7M7 7h10v10"/></svg></div><span>Transfer / Beli Saldo</span></div>
         <button class="icon-btn" onclick="closeModal('trxModal')"><svg class="ico" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
       </div>
-      <div class="form-group">
-        <label>Nominal (Rp)</label>
-        <div class="exp-input-inner" style="margin-bottom:8px;">
-          <input type="text" id="trxNominal" inputmode="numeric" placeholder="0" oninput="formatInputRibuan(this); onNominalInput();" style="padding-right:42px;" />
-          <button type="button" class="exp-inline-save" onclick="clearNominal()" title="Hapus nominal" style="border-color:var(--border-strong); background:var(--surface-2); color:var(--muted);">
-            <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
-          </button>
+      <div class="form-group" style="margin-bottom:10px;">
+        <div class="grid-2" style="gap:8px; margin-bottom:8px;">
+          <div>
+            <label>Nominal (Rp)</label>
+            <div class="exp-input-inner">
+              <input type="text" id="trxNominal" inputmode="numeric" placeholder="0" oninput="formatInputRibuan(this); onNominalInput();" style="padding-right:38px;" />
+              <button type="button" class="exp-inline-save" onclick="clearNominal()" title="Hapus nominal" style="border-color:var(--border-strong); background:var(--surface-2); color:var(--muted);">
+                <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label>Fee (Otomatis)</label>
+            <input type="text" id="trxAdmin" inputmode="numeric" placeholder="0" oninput="formatInputRibuan(this); adminManual = true; updateTrxPreview();" />
+          </div>
         </div>
         <div class="pill-row">
           <button type="button" class="pill" onclick="addNominal(20000)">+20k</button>
@@ -661,16 +669,11 @@
           <button type="button" class="pill" onclick="addNominal(50000)">+50k</button>
         </div>
       </div>
-      <div class="form-group">
-        <label>Biaya Admin / Profit (Otomatis)</label>
-        <input type="text" id="trxAdmin" inputmode="numeric" placeholder="0" oninput="formatInputRibuan(this); adminManual = true; updateTrxPreview();" />
-      </div>
       <div class="settings-list" style="box-shadow:none; margin-bottom:14px; border-radius:14px;">
         <button type="button" class="setting-row" onclick="toggleCostFee()" style="padding:11px 14px;">
           <div class="setting-left">
             <div>
-              <div class="setting-title" style="font-size:13.5px;">Biaya TF (+Rp2.500)</div>
-              <div class="setting-sub" id="costFeeSub">Gratis</div>
+              <div class="setting-title" id="costFeeSub" style="font-size:14px;">Gratis</div>
             </div>
           </div>
           <div class="switch" id="costFeeSwitch"></div>
@@ -1031,7 +1034,7 @@
       const sw = document.getElementById('costFeeSwitch');
       const sub = document.getElementById('costFeeSub');
       if (sw) sw.classList.toggle('on', fee > 0);
-      if (sub) sub.textContent = fee > 0 ? 'Aktif • +Rp2.500' : 'Gratis';
+      if (sub) sub.textContent = fee > 0 ? '+Rp2.500' : 'Gratis';
       updateTrxPreview();
     }
 
@@ -1057,7 +1060,7 @@
       box.className = 'preview-box';
       box.innerHTML =
         `<div class="preview-row"><span>Modal Berkurang</span><strong class="text-danger">-${rupiah(nom + costFee)}</strong></div>` +
-        `<div class="preview-row"><span>Untung (Admin)</span><strong class="text-success">+${rupiah(adm)}</strong></div>` +
+        `<div class="preview-row"><span>Fee</span><strong class="text-success">+${rupiah(adm)}</strong></div>` +
         `<div class="preview-row" style="border-top:1px dashed var(--border-strong); margin-top:4px; padding-top:6px;"><span>Total Bayar Pembeli</span><strong style="font-size:15px;">${rupiah(nom + costFee + adm)}</strong></div>`;
     }
 
@@ -1334,7 +1337,7 @@
               `<div class="log-item"><span>Modal Awal</span><strong>${rupiah(modalAwal)}</strong></div>` +
               `<div class="log-item"><span>Modal Akhir</span><strong class="text-success">${rupiah(modalAkhir)}</strong></div>` +
               `<div class="log-item"><span>Total Transfer</span><strong>${rupiah(r.trx)}</strong></div>` +
-              `<div class="log-item"><span>Untung (Admin)</span><strong class="text-success">+${rupiah(r.profit)}</strong></div>` +
+              `<div class="log-item"><span>Fee</span><strong class="text-success">+${rupiah(r.profit)}</strong></div>` +
             `</div>` +
             `<div class="log-change">` +
               `<span>Perubahan Modal</span>` +
@@ -1365,7 +1368,7 @@
         const text = [
           'Rekap ' + formatRekapDate(key) + ' (04:00 - 03:59 WIB)',
           'Total Transfer: ' + rupiah(trxSum),
-          'Untung (Admin): +' + rupiah(profitSum),
+          'Fee: +' + rupiah(profitSum),
           'Pengeluaran Laci: -' + rupiah(expSum),
           'Sisa Modal Murni: ' + rupiah(modalEnd !== undefined ? modalEnd : data.modalBalance)
         ].join('\n');
