@@ -29,6 +29,72 @@ jobs:
           if [ ! -d "android" ]; then
             npx cap add android
           fi
+          cat << 'JAVA' > android/app/src/main/java/com/abdroxzi/catatansaldo/MainActivity.java
+          package com.abdroxzi.catatansaldo;
+
+          import android.os.Bundle;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+          import com.getcapacitor.BridgeActivity;
+          import java.io.File;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  WebView webView = getBridge().getWebView();
+                  if (webView != null) {
+                      webView.addJavascriptInterface(new NativeCacheBridge(), "AndroidCache");
+                  }
+              }
+
+              private long getDirSize(File dir) {
+                  if (dir == null || !dir.exists()) return 0;
+                  long size = 0;
+                  File[] files = dir.listFiles();
+                  if (files != null) {
+                      for (File f : files) {
+                          size += f.isDirectory() ? getDirSize(f) : f.length();
+                      }
+                  }
+                  return size;
+              }
+
+              private boolean deleteDirContents(File dir) {
+                  if (dir == null || !dir.exists()) return false;
+                  boolean ok = true;
+                  File[] files = dir.listFiles();
+                  if (files != null) {
+                      for (File f : files) {
+                          if (f.isDirectory()) ok &= deleteDirContents(f);
+                          ok &= f.delete();
+                      }
+                  }
+                  return ok;
+              }
+
+              public class NativeCacheBridge {
+                  @JavascriptInterface
+                  public long getCacheSize() {
+                      long total = getDirSize(getCacheDir());
+                      File ext = getExternalCacheDir();
+                      if (ext != null) total += getDirSize(ext);
+                      return total;
+                  }
+
+                  @JavascriptInterface
+                  public void clearCache() {
+                      runOnUiThread(() -> {
+                          WebView webView = getBridge().getWebView();
+                          if (webView != null) webView.clearCache(true);
+                      });
+                      deleteDirContents(getCacheDir());
+                      File ext = getExternalCacheDir();
+                      if (ext != null) deleteDirContents(ext);
+                  }
+              }
+          }
+          JAVA
           npx cap sync android
       - name: Assemble Debug APK
         run: cd android && ./gradlew assembleDebug
