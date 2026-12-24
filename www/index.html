@@ -1350,6 +1350,14 @@
         }
         return;
       }
+      if (mode === 'test') {
+        if (success) {
+          showToast('Test sidik jari BERHASIL', 'success');
+        } else {
+          showToast('Test sidik jari gagal / dibatalkan', 'error');
+        }
+        return;
+      }
       if (mode === 'unlock') {
         const errEl = document.getElementById('lockError');
         if (success) {
@@ -1413,6 +1421,20 @@
       } catch {
         showPopup('Pendaftaran sidik jari dibatalkan atau gagal.', 'error', 'Info Keamanan');
       }
+    }
+
+    async function testFingerprint() {
+      const hasBridge = !!(window.AndroidBiometric && typeof window.AndroidBiometric.authenticate === 'function');
+      if (!hasBridge) {
+        showPopup('Bridge AndroidBiometric BELUM ADA di APK ini. Pastikan build dari Actions sukses & APK terbaru sudah di-install.', 'error', 'Diagnostik FP');
+        return;
+      }
+      const avail = await isBiometricAvailable();
+      if (!avail) {
+        showPopup('Bridge ADA, tapi Android melaporkan sensor belum tersedia / belum terdaftar.', 'error', 'Diagnostik FP');
+        return;
+      }
+      window.AndroidBiometric.authenticate('test');
     }
 
     async function unlockWithFingerprint() {
