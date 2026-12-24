@@ -1,0 +1,33 @@
+name: Build Debug APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+      - name: Install & Sync Capacitor
+        run: |
+          npm ci || npm install
+          if [ ! -d "android" ]; then
+            npx cap init "Catatan Saldo" "com.abdroxzi.catatansaldo" --web-dir www
+            npx cap add android
+          fi
+          npx cap sync android
+      - name: Assemble Debug APK
+        run: cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
