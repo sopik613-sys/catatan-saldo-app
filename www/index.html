@@ -1245,7 +1245,7 @@
       });
 
       if (!map.has(todayKey)) {
-        map.set(todayKey, { key: todayKey, count: 0, trx: 0, profit: 0, exp: 0, expCount: 0, modalCut: 0 });
+        map.set(todayKey, { key: todayKey, count: 0, trx: 0, profit: 0, exp: 0, expCount: 0, modalCut: 0, adj: 0 });
       }
 
       const rows = [...map.values()].sort((a, b) => b.key.localeCompare(a.key));
