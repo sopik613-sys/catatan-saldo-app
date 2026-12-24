@@ -154,10 +154,11 @@ jobs:
       - name: Prepare Release APK
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk ./catatan-saldo-v1.1-debug.apk
-          echo "TAG_NAME=v1.1-debug-${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "TAG_NAME=latest" >> "$GITHUB_ENV"
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG_NAME }}
-          name: Catatan Saldo v1.1 (Build #${{ github.run_number }})
+          name: Catatan Saldo (Latest Debug APK)
           body: "Debug APK otomatis dari workflow Catatan Saldo (Abdroxzi)."
+          make_latest: true
           files: catatan-saldo-v1.1-debug.apk
