@@ -648,45 +648,44 @@
       </div>
       <div class="form-group">
         <label>Nominal (Rp)</label>
-        <input type="text" id="trxNominal" inputmode="numeric" placeholder="50.000" oninput="formatInputRibuan(this); onNominalInput();" style="margin-bottom:8px;" />
+        <div class="exp-input-inner" style="margin-bottom:8px;">
+          <input type="text" id="trxNominal" inputmode="numeric" placeholder="0" oninput="formatInputRibuan(this); onNominalInput();" style="padding-right:42px;" />
+          <button type="button" class="exp-inline-save" onclick="clearNominal()" title="Hapus nominal" style="border-color:var(--border-strong); background:var(--surface-2); color:var(--muted);">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
         <div class="pill-row">
-          <button type="button" class="pill" onclick="setNominal(20000)">20k</button>
-          <button type="button" class="pill" onclick="setNominal(25000)">25k</button>
-          <button type="button" class="pill" onclick="setNominal(35000)">35k</button>
-          <button type="button" class="pill" onclick="setNominal(50000)">50k</button>
+          <button type="button" class="pill" onclick="addNominal(20000)">+20k</button>
+          <button type="button" class="pill" onclick="addNominal(25000)">+25k</button>
+          <button type="button" class="pill" onclick="addNominal(35000)">+35k</button>
+          <button type="button" class="pill" onclick="addNominal(50000)">+50k</button>
         </div>
       </div>
       <div class="form-group">
-        <label>Biaya Admin / Profit (Rp)</label>
-        <input type="text" id="trxAdmin" inputmode="numeric" placeholder="0" oninput="formatInputRibuan(this); adminManual = true; updateTrxPreview();" style="margin-bottom:8px;" />
-        <div class="pill-row">
-          <button type="button" class="pill" onclick="addAdmin(2000)">+2k</button>
-          <button type="button" class="pill" onclick="addAdmin(3000)">+3k</button>
-          <button type="button" class="pill" onclick="addAdmin(5000)">+5k</button>
-          <button type="button" class="pill" onclick="setAdmin(0)">Reset</button>
-        </div>
+        <label>Biaya Admin / Profit (Otomatis)</label>
+        <input type="text" id="trxAdmin" inputmode="numeric" placeholder="0" oninput="formatInputRibuan(this); adminManual = true; updateTrxPreview();" />
       </div>
       <div class="settings-list" style="box-shadow:none; margin-bottom:14px; border-radius:14px;">
         <button type="button" class="setting-row" onclick="toggleCostFee()" style="padding:11px 14px;">
           <div class="setting-left">
             <div>
-              <div class="setting-title" style="font-size:13.5px;">Biaya Modal TF (+Rp2.500)</div>
-              <div class="setting-sub" id="costFeeSub">Nonaktif (Gratis)</div>
+              <div class="setting-title" style="font-size:13.5px;">Biaya TF (+Rp2.500)</div>
+              <div class="setting-sub" id="costFeeSub">Gratis</div>
             </div>
           </div>
           <div class="switch" id="costFeeSwitch"></div>
         </button>
       </div>
-      <div class="grid-2" style="margin-bottom:8px;">
-        <div class="form-group" style="margin-bottom:0;"><label>Nama Pelanggan</label><input type="text" id="trxCustomer" placeholder="Contoh: Budi" /></div>
-        <div class="form-group" style="margin-bottom:0;"><label>Catatan / Platform</label><input type="text" id="trxNote" placeholder="DANA / SeaBank" /></div>
+      <div class="form-group">
+        <label>Platform / Tujuan</label>
+        <input type="text" id="trxNote" placeholder="Pilih di bawah atau ketik manual" style="margin-bottom:8px;" />
+        <div class="pill-row">
+          <button type="button" class="pill platform-chip" data-platform="DANA" onclick="setPlatform('DANA')">DANA</button>
+          <button type="button" class="pill platform-chip" data-platform="SeaBank" onclick="setPlatform('SeaBank')">SeaBank</button>
+          <button type="button" class="pill platform-chip" data-platform="GoPay" onclick="setPlatform('GoPay')">GoPay</button>
+        </div>
       </div>
-      <div class="pill-row" style="margin-bottom:14px;">
-        <button type="button" class="pill platform-chip" data-platform="DANA" onclick="setPlatform('DANA')">DANA</button>
-        <button type="button" class="pill platform-chip" data-platform="SeaBank" onclick="setPlatform('SeaBank')">SeaBank</button>
-        <button type="button" class="pill platform-chip" data-platform="GoPay" onclick="setPlatform('GoPay')">GoPay</button>
-      </div>
-      <div id="trxPreview" class="preview-box preview-empty">Isi nominal untuk melihat perubahan saldo modal & profit.</div>
+      <div id="trxPreview" class="preview-box preview-empty">Pilih nominal untuk melihat rincian modal, untung, dan total bayar pembeli.</div>
       <button class="btn" onclick="saveTransaction()"><svg class="ico" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>Simpan Transaksi</span></button>
     </div>
   </div>
@@ -975,7 +974,7 @@
 
     // --- Transfer ---
     function openTrxModal() {
-      ['trxNominal', 'trxAdmin', 'trxCustomer', 'trxNote'].forEach(id => {
+      ['trxNominal', 'trxAdmin', 'trxNote'].forEach(id => {
         document.getElementById(id).value = '';
       });
       adminManual = false;
@@ -1000,10 +999,20 @@
       updateTrxPreview();
     }
 
-    function setNominal(n) {
+    function addNominal(n) {
       const el = document.getElementById('trxNominal');
-      el.value = n ? n.toLocaleString('id-ID') : '';
+      const v = parseRibuan(el.value) + n;
+      el.value = v ? v.toLocaleString('id-ID') : '';
       onNominalInput();
+    }
+
+    function clearNominal() {
+      const el = document.getElementById('trxNominal');
+      el.value = '';
+      adminManual = false;
+      document.getElementById('trxAdmin').value = '';
+      updateTrxPreview();
+      el.focus();
     }
 
     function setPlatform(name) {
@@ -1022,7 +1031,7 @@
       const sw = document.getElementById('costFeeSwitch');
       const sub = document.getElementById('costFeeSub');
       if (sw) sw.classList.toggle('on', fee > 0);
-      if (sub) sub.textContent = fee > 0 ? 'Aktif • +' + rupiah(fee) + ' ke pembeli' : 'Nonaktif (Gratis)';
+      if (sub) sub.textContent = fee > 0 ? 'Aktif • +Rp2.500' : 'Gratis';
       updateTrxPreview();
     }
 
@@ -1047,9 +1056,9 @@
       }
       box.className = 'preview-box';
       box.innerHTML =
-        `<div class="preview-row"><span>Potong Modal</span><strong>-${rupiah(nom + costFee)}</strong></div>` +
-        `<div class="preview-row"><span>Profit (Admin)</span><strong class="text-success">+${rupiah(adm)}</strong></div>` +
-        `<div class="preview-row"><span>Total Pembeli</span><strong>${rupiah(nom + costFee + adm)}</strong></div>`;
+        `<div class="preview-row"><span>Modal Berkurang</span><strong class="text-danger">-${rupiah(nom + costFee)}</strong></div>` +
+        `<div class="preview-row"><span>Untung (Admin)</span><strong class="text-success">+${rupiah(adm)}</strong></div>` +
+        `<div class="preview-row" style="border-top:1px dashed var(--border-strong); margin-top:4px; padding-top:6px;"><span>Total Bayar Pembeli</span><strong style="font-size:15px;">${rupiah(nom + costFee + adm)}</strong></div>`;
     }
 
     function saveTransaction() {
@@ -1070,7 +1079,6 @@
         nominal: nom,
         costFee,
         adminFee: parseRibuan(document.getElementById('trxAdmin').value),
-        customer: document.getElementById('trxCustomer').value.trim(),
         note: document.getElementById('trxNote').value.trim(),
         ts: Date.now()
       });
