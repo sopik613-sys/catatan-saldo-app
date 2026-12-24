@@ -1256,7 +1256,8 @@
         const modalAwal = modalAkhir + r.modalCut - r.adj;
         runningModal = modalAwal;
         const isLive = r.key === todayKey;
-        const sign = r.modalCut > 0 ? '-' : '';
+        const netChange = r.adj - r.modalCut;
+        const sign = netChange > 0 ? '+' : (netChange < 0 ? '-' : '');
         return (
           `<div class="log-card" data-key="${escapeHtml(r.key)}" data-modal-end="${modalAkhir}">` +
             `<div class="log-head">` +
@@ -1271,7 +1272,7 @@
             `</div>` +
             `<div class="log-change">` +
               `<span>Perubahan Modal</span>` +
-              `<strong class="${r.modalCut > 0 ? 'text-danger' : 'text-success'}">${sign}${rupiah(r.modalCut)}</strong>` +
+              `<strong class="${netChange < 0 ? 'text-danger' : 'text-success'}">${sign}${rupiah(Math.abs(netChange))}</strong>` +
             `</div>` +
             `<div class="log-drawer">` +
               `<div><strong class="text-danger" style="font-size:13px;">Pengeluaran Laci</strong><div class="log-sub">${r.expCount} catatan</div></div>` +
