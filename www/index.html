@@ -1499,8 +1499,7 @@
         const res = String(window.AndroidFile.saveJson(filename, jsonStr) || '');
         closeModal('backupModal');
         if (res.startsWith('OK:')) {
-          showPopup('File tersimpan di:
-' + res.slice(3), 'success', 'Export Berhasil');
+          showPopup('File tersimpan di:\n' + res.slice(3), 'success', 'Export Berhasil');
         } else {
           showPopup('Gagal menyimpan file: ' + res.replace(/^ERR:/, ''), 'error', 'Export Gagal');
         }
