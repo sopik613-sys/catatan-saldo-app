@@ -824,6 +824,10 @@
       settings: { theme: 'dark', fingerprint: false }
     };
 
+    function cloneDefaultData() {
+      return JSON.parse(JSON.stringify(defaultData));
+    }
+
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -836,7 +840,7 @@
     function loadData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultData);
+        if (!raw) return cloneDefaultData();
         const parsed = JSON.parse(raw);
         return {
           modalBalance: Number(parsed.modalBalance) || 0,
@@ -844,7 +848,7 @@
           settings: Object.assign({ theme: 'dark', fingerprint: false }, parsed.settings || {})
         };
       } catch {
-        return structuredClone(defaultData);
+        return cloneDefaultData();
       }
     }
 
@@ -1088,8 +1092,19 @@
         inp.focus();
         return;
       }
-      const next = mode === 'add' ? (Number(data.modalBalance) || 0) + val : val;
+      const prev = Number(data.modalBalance) || 0;
+      const next = mode === 'add' ? prev + val : val;
+      const delta = next - prev;
       data.modalBalance = next;
+      if (delta !== 0) {
+        data.transactions.unshift({
+          id: 'adj_' + Date.now(),
+          type: 'adjust',
+          nominal: delta,
+          note: mode === 'add' ? 'Tambah Saldo' : 'Setel Ulang',
+          ts: Date.now()
+        });
+      }
       saveData();
       inp.value = '';
       renderHome();
@@ -1181,14 +1196,14 @@
       document.getElementById('todayProfit').textContent = rupiah(profit);
       document.getElementById('todayExpense').textContent = rupiah(exp);
 
-      const recent = data.transactions.slice(0, 5);
+      const recent = data.transactions.filter(t => t.type !== 'adjust').slice(0, 5);
       document.getElementById('recentActivity').innerHTML = recent.length
         ? recent.map(t => renderActivityRow(t, false)).join('')
         : '<div class="empty-state"><div class="empty-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg></div><div>Belum ada aktivitas hari ini.</div></div>';
     }
 
     function renderHistory() {
-      const all = data.transactions.filter(t => historyFilter === 'all' || t.type === historyFilter);
+      const all = data.transactions.filter(t => t.type !== 'adjust' && (historyFilter === 'all' || t.type === historyFilter));
       const el = document.getElementById('historyList');
       if (!all.length) {
         el.innerHTML = '<div class="empty-state">Tidak ada transaksi.</div>';
@@ -1213,7 +1228,7 @@
       data.transactions.forEach(t => {
         const k = getBizDateKey(t.ts);
         if (!map.has(k)) {
-          map.set(k, { key: k, count: 0, trx: 0, profit: 0, exp: 0, expCount: 0, modalCut: 0 });
+          map.set(k, { key: k, count: 0, trx: 0, profit: 0, exp: 0, expCount: 0, modalCut: 0, adj: 0 });
         }
         const r = map.get(k);
         if (t.type === 'trx') {
@@ -1224,6 +1239,8 @@
         } else if (t.type === 'exp') {
           r.exp += Number(t.nominal) || 0;
           r.expCount += 1;
+        } else if (t.type === 'adjust') {
+          r.adj += Number(t.nominal) || 0;
         }
       });
 
@@ -1236,12 +1253,12 @@
 
       el.innerHTML = rows.map(r => {
         const modalAkhir = runningModal;
-        const modalAwal = modalAkhir + r.modalCut;
+        const modalAwal = modalAkhir + r.modalCut - r.adj;
         runningModal = modalAwal;
         const isLive = r.key === todayKey;
         const sign = r.modalCut > 0 ? '-' : '';
         return (
-          `<div class="log-card" data-key="${escapeHtml(r.key)}">` +
+          `<div class="log-card" data-key="${escapeHtml(r.key)}" data-modal-end="${modalAkhir}">` +
             `<div class="log-head">` +
               `<div><strong>Rekap ${formatRekapDate(r.key)}</strong><div class="log-sub">04:00 – 03:59 WIB • ${r.count} transaksi</div></div>` +
               `<span class="log-badge${isLive ? '' : ' done'}">${isLive ? 'Berjalan' : 'Selesai'}</span>` +
@@ -1265,8 +1282,8 @@
       }).join('');
     }
 
-    function openDayDetail(key) {
-      const items = data.transactions.filter(t => getBizDateKey(t.ts) === key);
+    function openDayDetail(key, modalEnd) {
+      const items = data.transactions.filter(t => t.type !== 'adjust' && getBizDateKey(t.ts) === key);
       document.getElementById('dayDetailTitle').textContent = 'Rekap ' + formatRekapDate(key);
       let trxSum = 0, profitSum = 0, expSum = 0;
       items.forEach(t => {
@@ -1283,7 +1300,7 @@
           'Total Transfer: ' + rupiah(trxSum),
           'Untung (Admin): +' + rupiah(profitSum),
           'Pengeluaran Laci: -' + rupiah(expSum),
-          'Sisa Modal Murni: ' + rupiah(data.modalBalance)
+          'Sisa Modal Murni: ' + rupiah(modalEnd !== undefined ? modalEnd : data.modalBalance)
         ].join('\n');
         try {
           await navigator.clipboard.writeText(text);
@@ -1298,7 +1315,7 @@
     document.addEventListener('click', e => {
       const card = e.target.closest('#dailyLogList .log-card');
       if (card && card.dataset.key) {
-        openDayDetail(card.dataset.key);
+        openDayDetail(card.dataset.key, card.dataset.modalEnd !== undefined ? Number(card.dataset.modalEnd) : data.modalBalance);
       }
       const menu = document.getElementById('expPickMenu');
       if (menu && menu.classList.contains('open') && !e.target.closest('.exp-picker-wrap')) {
@@ -1484,7 +1501,7 @@
     function confirmResetAll() {
       closeModal('backupModal');
       confirmCallback = () => {
-        data = structuredClone(defaultData);
+        data = cloneDefaultData();
         saveData();
         applyTheme();
         renderHome();
