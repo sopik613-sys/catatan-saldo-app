@@ -576,12 +576,11 @@
 
     <section id="page-me" class="page">
       <div class="settings-list">
-        <button class="setting-row" onclick="toggleFingerprint()">
+        <button class="setting-row" onclick="openModal('securityModal')">
           <div class="setting-left">
-            <div class="setting-ico"><svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M12 10a2 2 0 00-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 12a10 10 0 0118-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 01.34-2"/><path d="M9 6.8a6 6 0 019 5.2v2"/></svg></div>
-            <div><div class="setting-title">Keamanan Aplikasi</div><div class="setting-sub" id="fpSubText">Kunci sidik jari</div></div>
+            <div class="setting-ico"><svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
+            <div><div class="setting-title">Keamanan</div><div class="setting-sub" id="secSubText">Sidik jari & pengujian</div></div>
           </div>
-          <div class="switch" id="fpSwitch"></div>
         </button>
 
         <button class="setting-row" onclick="toggleTheme()">
@@ -706,6 +705,32 @@
       <div class="form-group"><label>Jumlah (Rp)</label><input type="text" id="expAmount" inputmode="numeric" placeholder="15.000" oninput="formatInputRibuan(this)" /></div>
       <div class="form-group"><label>Catatan (Opsional)</label><input type="text" id="expNote" placeholder="Contoh: 2 pcs, untuk stok, dll" /></div>
       <button class="btn btn-danger" onclick="saveExpense()"><svg class="ico" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>Simpan Pengeluaran</span></button>
+    </div>
+  </div>
+
+  <!-- Modal Keamanan -->
+  <div id="securityModal" class="modal-bg">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">
+          <div class="menu-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
+          <span>Keamanan</span>
+        </div>
+        <button class="icon-btn" onclick="closeModal('securityModal')"><svg class="ico" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="settings-list" style="box-shadow:none; margin-bottom:12px;">
+        <button class="setting-row" onclick="toggleFingerprint()" style="padding:14px;">
+          <div class="setting-left">
+            <div class="setting-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M12 10a2 2 0 00-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 12a10 10 0 0118-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 01.34-2"/><path d="M9 6.8a6 6 0 019 5.2v2"/></svg></div>
+            <div><div class="setting-title" style="font-size:14px;">Kunci Sidik Jari</div><div class="setting-sub" id="fpSubText">Nonaktif</div></div>
+          </div>
+          <div class="switch" id="fpSwitch"></div>
+        </button>
+      </div>
+      <button class="btn btn-outline" onclick="testFingerprint()">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+        <span>Test Sidik Jari</span>
+      </button>
     </div>
   </div>
 
@@ -1286,8 +1311,12 @@
 
     function renderMe() {
       const on = !!data.settings.fingerprint;
-      document.getElementById('fpSwitch').classList.toggle('on', on);
-      document.getElementById('fpSubText').textContent = on ? 'Sidik jari aktif' : 'Kunci sidik jari';
+      const fpSw = document.getElementById('fpSwitch');
+      const fpSub = document.getElementById('fpSubText');
+      const secSub = document.getElementById('secSubText');
+      if (fpSw) fpSw.classList.toggle('on', on);
+      if (fpSub) fpSub.textContent = on ? 'Aktif saat buka aplikasi' : 'Nonaktif';
+      if (secSub) secSub.textContent = on ? 'Sidik jari aktif • test tersedia' : 'Sidik jari & pengujian';
       const isDark = data.settings.theme !== 'light';
       document.getElementById('themeSwitch').classList.toggle('on', isDark);
       document.getElementById('themeSubText').textContent = isDark ? 'Tema gelap' : 'Tema terang';
@@ -1309,7 +1338,33 @@
       return btoa(bin);
     }
 
+    window.__onBiometricResult = function(success, mode) {
+      if (mode === 'register') {
+        if (success) {
+          data.settings.fingerprint = true;
+          saveData();
+          renderMe();
+          showToast('Sidik jari aktif', 'success');
+        } else {
+          showPopup('Pendaftaran sidik jari dibatalkan atau gagal.', 'error', 'Info Keamanan');
+        }
+        return;
+      }
+      if (mode === 'unlock') {
+        const errEl = document.getElementById('lockError');
+        if (success) {
+          if (errEl) errEl.textContent = '';
+          document.getElementById('lockScreen').classList.remove('show');
+        } else {
+          if (errEl) errEl.textContent = 'Verifikasi gagal. Coba scan lagi.';
+        }
+      }
+    };
+
     async function isBiometricAvailable() {
+      if (window.AndroidBiometric && typeof window.AndroidBiometric.isAvailable === 'function') {
+        try { return !!window.AndroidBiometric.isAvailable(); } catch { return false; }
+      }
       if (!window.PublicKeyCredential || !navigator.credentials) return false;
       if (PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
         try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); }
@@ -1330,6 +1385,10 @@
       const avail = await isBiometricAvailable();
       if (!avail) {
         showPopup('Sensor sidik jari tidak tersedia di HP/browser ini.', 'error', 'Info Keamanan');
+        return;
+      }
+      if (window.AndroidBiometric && typeof window.AndroidBiometric.authenticate === 'function') {
+        window.AndroidBiometric.authenticate('register');
         return;
       }
       try {
@@ -1359,6 +1418,10 @@
     async function unlockWithFingerprint() {
       const errEl = document.getElementById('lockError');
       if (errEl) errEl.textContent = '';
+      if (window.AndroidBiometric && typeof window.AndroidBiometric.authenticate === 'function') {
+        window.AndroidBiometric.authenticate('unlock');
+        return;
+      }
       const credB64 = localStorage.getItem(FP_CRED_KEY);
       const avail = await isBiometricAvailable();
       if (!avail || !credB64) {
