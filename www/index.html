@@ -287,11 +287,9 @@
     }
     .history-group-card {
       background: var(--surface);
-      border: 1px solid var(--border);
       border-radius: 18px;
       padding: 4px 12px;
       margin-bottom: 12px;
-      box-shadow: var(--shadow);
     }
     .history-group-card .act-row {
       padding: 9px 0;
@@ -313,58 +311,7 @@
     .history-group-card .act-lock-badge {
       width: 24px; height: 24px; border-radius: 7px;
     }
-    #historyList .act-row.card-item {
-      padding: 8px 10px;
-      border-radius: 13px;
-      gap: 9px;
-      margin-bottom: 0;
-    }
     #historyList { gap: 6px; }
-    #historyList .act-badge {
-      width: 34px; height: 34px;
-      border-radius: 10px;
-      font-size: 11px;
-    }
-    #historyList .act-title { font-size: 13.5px; margin-bottom: 1px; }
-    #historyList .act-sub { font-size: 11px; }
-    #historyList .act-amount { font-size: 13.5px; }
-    #historyList .act-close-btn,
-    #historyList .act-lock-badge {
-      width: 24px; height: 24px;
-      border-radius: 7px;
-    }
-    .history-table-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 2px 12px;
-      margin-bottom: 12px;
-      box-shadow: var(--shadow);
-    }
-    .history-table-card .act-row {
-      padding: 7px 0;
-      border-bottom: 1px solid var(--border);
-      gap: 8px;
-    }
-    .history-table-card .act-row:last-child { border-bottom: none; }
-    .history-table-card .act-left { gap: 8px; }
-    .history-table-card .act-badge {
-      width: 8px; height: 8px;
-      border-radius: 50%;
-      font-size: 0;
-      padding: 0;
-      border: none;
-    }
-    .history-table-card .act-badge.in { background: var(--primary-bright); }
-    .history-table-card .act-badge.out { background: var(--danger); }
-    .history-table-card .act-title { font-size: 13px; margin-bottom: 0; display: inline; }
-    .history-table-card .act-sub { font-size: 11px; opacity: 0.85; }
-    .history-table-card .act-amount { font-size: 13px; }
-    .history-table-card .act-close-btn,
-    .history-table-card .act-lock-badge {
-      width: 22px; height: 22px;
-      border-radius: 6px;
-    }
     .history-group-head .live-tag {
       font-size: 10.5px; padding: 2px 8px; border-radius: 99px;
       background: var(--primary-soft); border: 1px solid var(--primary-border); color: var(--primary-bright);
@@ -549,18 +496,6 @@
 
     .kb-open .modal-bg.show { align-items: flex-start; padding-top: 12px; }
     .kb-open .modal { max-height: calc(100vh - 280px); max-height: 68dvh; scroll-padding-bottom: 24px; }
-    
-    /* Tab Aktivitas: Hapus border luar kartu, garis pemisah tetap ada */
-    .history-group-card {
-      border: none !important;
-      box-shadow: none !important;
-    }
-    .history-group-card .act-row {
-      border-bottom: 1px solid var(--border) !important;
-    }
-    .history-group-card .act-row:last-child {
-      border-bottom: none !important;
-    }
   </style>
 </head>
 <body>
