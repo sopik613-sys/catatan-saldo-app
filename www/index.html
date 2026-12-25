@@ -1790,6 +1790,7 @@
           }
           applyTheme();
           renderHome();
+          updateBelanjaHomeCard();
           renderHistory();
           renderWallet();
           renderMe();
@@ -2362,7 +2363,8 @@
       }
       bumpBelanjaFreq(it.name);
       saveBelanja(list);
-      renderBelanjaPage();
+      const onPilih = document.getElementById('page-pilih-belanja')?.classList.contains('active');
+      if (!onPilih) renderBelanjaPage();
       showToast(it.name + ' (+' + qty + ') masuk daftar', 'success');
     }
 
