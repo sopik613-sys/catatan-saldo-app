@@ -693,7 +693,7 @@
           </div>
         </button>
 
-        <button class="setting-row" onclick="openKatalogModal()">
+        <button class="setting-row" onclick="switchPage('katalog', 'Katalog Harga')">
           <div class="setting-left">
             <div class="setting-ico"><svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
             <div><div class="setting-title">Katalog Harga Barang</div><div class="setting-sub">Set nama & harga satuan belanja</div></div>
@@ -734,6 +734,40 @@
           <button type="button" class="btn btn-danger" onclick="clearDoneBelanja()">Hapus Selesai</button>
         </div>
       </div>
+    </section>
+
+    <section id="page-katalog" class="page">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px;">
+        <button type="button" class="btn btn-outline" style="width:auto; padding:10px 14px;" onclick="switchPage('me', 'Saya')">← Saya</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-outline" style="width:auto; padding:10px 12px; font-size:12.5px;" onclick="exportKatalogJson()">Export</button>
+          <button type="button" class="btn btn-outline" style="width:auto; padding:10px 12px; font-size:12.5px;" onclick="document.getElementById('importKatalogFile').click()">Import</button>
+        </div>
+      </div>
+
+      <div class="card" style="padding:14px; margin-bottom:12px;">
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <input type="text" id="katNameInput" placeholder="Nama barang (mis: Indomie Goreng)" style="flex:1.4;" onkeydown="if(event.key==='Enter') document.getElementById('katPriceInput').focus()" />
+          <input type="text" id="katPriceInput" inputmode="numeric" placeholder="Harga/pcs" style="flex:0.9;" oninput="formatInputRibuan(this)" onkeydown="if(event.key==='Enter') addKatalogItem()" />
+        </div>
+        <button type="button" class="btn" onclick="addKatalogItem()">+ Simpan ke Katalog</button>
+      </div>
+
+      <div class="card" style="padding:14px;">
+        <div class="card-heading" style="margin-bottom:10px;">
+          <span>Daftar Katalog</span>
+          <span class="bel-badge" id="katCountBadge">0 barang</span>
+        </div>
+        <div class="pill-row" style="margin-bottom:10px; gap:6px;">
+          <button type="button" class="pill kat-sort-pill active" data-mode="default" onclick="setKatSortMode('default')">Rokok A-Z</button>
+          <button type="button" class="pill kat-sort-pill" data-mode="freq" onclick="setKatSortMode('freq')">Sering Dibeli</button>
+        </div>
+        <div style="margin-bottom:10px;">
+          <input type="text" id="katSearchInput" placeholder="Cari barang untuk edit harga..." oninput="renderKatalogList()" />
+        </div>
+        <div id="katalogListWrap"></div>
+      </div>
+      <input type="file" id="importKatalogFile" accept=".json" style="display:none" onchange="importKatalogJson(event)" />
     </section>
   </main>
 
@@ -952,30 +986,6 @@
     </div>
   </div>
 
-  <!-- Modal Katalog Harga -->
-  <div id="katalogModal" class="modal-bg">
-    <div class="modal">
-      <div class="modal-header">
-        <div class="modal-title">
-          <div class="menu-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
-          <span>Katalog Harga Barang</span>
-        </div>
-        <button class="icon-btn" onclick="closeModal('katalogModal')"><svg class="ico" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
-      </div>
-      <div style="display:flex; gap:8px; margin-bottom:10px;">
-        <input type="text" id="katNameInput" placeholder="Nama barang (mis: Indomie Goreng)" style="flex:1.4;" onkeydown="if(event.key==='Enter') document.getElementById('katPriceInput').focus()" />
-        <input type="text" id="katPriceInput" inputmode="numeric" placeholder="Harga/pcs" style="flex:0.9;" oninput="formatInputRibuan(this)" onkeydown="if(event.key==='Enter') addKatalogItem()" />
-      </div>
-      <button type="button" class="btn" style="margin-bottom:10px;" onclick="addKatalogItem()">+ Simpan ke Katalog</button>
-      <div class="grid-2" style="margin-bottom:12px;">
-        <button type="button" class="btn btn-outline" style="padding:10px 12px; font-size:12.5px;" onclick="exportKatalogJson()">Export JSON</button>
-        <button type="button" class="btn btn-outline" style="padding:10px 12px; font-size:12.5px;" onclick="document.getElementById('importKatalogFile').click()">Import JSON</button>
-      </div>
-      <input type="file" id="importKatalogFile" accept=".json" style="display:none" onchange="importKatalogJson(event)" />
-      <div id="katalogListWrap" style="max-height:40vh; overflow-y:auto;"></div>
-    </div>
-  </div>
-
   <!-- Modal Pilih Belanja dari Katalog -->
   <div id="pilihBelanjaModal" class="modal-bg">
     <div class="modal">
@@ -1000,6 +1010,7 @@
     const PRESET_KEY = 'catatan_exp_presets_v1';
     const KATALOG_KEY = 'catatan_katalog_v1';
     const BELANJA_KEY = 'catatan_belanja_v1';
+    const FREQ_KEY = 'catatan_belanja_freq_v1';
     const CLOSE_SVG = '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>';
     const LOCK_SVG = '<svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
     const defaultData = {
@@ -1141,6 +1152,7 @@
       if (page === 'wallet') renderWallet();
       if (page === 'me') renderMe();
       if (page === 'belanja') renderBelanjaPage();
+      if (page === 'katalog') renderKatalogList();
     }
 
     // --- Transfer ---
@@ -1282,27 +1294,30 @@
 
     // --- Hapus & Konfirmasi ---
     function deleteTrx(id) {
-      confirmCallback = () => {
-        const idx = data.transactions.findIndex(t => t.id === id);
-        if (idx === -1) return;
-        const item = data.transactions[idx];
-        if (getBizDateKey(item.ts) !== getBizDateKey()) {
-          showToast('Shift sudah lewat, transaksi terkunci', 'error');
-          return;
+      const target = data.transactions.find(t => t.id === id);
+      if (!target) return;
+      if (getBizDateKey(target.ts) !== getBizDateKey()) {
+        showToast('Shift sudah lewat, transaksi terkunci', 'error');
+        return;
+      }
+      askConfirm(
+        'Hapus Transaksi?',
+        'Saldo modal akan disesuaikan otomatis jika ini transfer.',
+        () => {
+          const idx = data.transactions.findIndex(t => t.id === id);
+          if (idx === -1) return;
+          const item = data.transactions[idx];
+          if (item.type === 'trx') {
+            data.modalBalance = (Number(data.modalBalance) || 0) + (Number(item.nominal) || 0) + (Number(item.costFee) || 0);
+          }
+          data.transactions.splice(idx, 1);
+          saveData();
+          renderHome();
+          renderHistory();
+          renderWallet();
+          showToast('Transaksi berhasil dihapus', 'success');
         }
-        if (item.type === 'trx') {
-          data.modalBalance = (Number(data.modalBalance) || 0) + (Number(item.nominal) || 0) + (Number(item.costFee) || 0);
-        }
-        data.transactions.splice(idx, 1);
-        saveData();
-        renderHome();
-        renderHistory();
-        renderWallet();
-        showToast('Transaksi berhasil dihapus', 'success');
-      };
-      document.getElementById('confirmTitle').textContent = 'Hapus Transaksi?';
-      document.getElementById('confirmMsg').textContent = 'Saldo modal akan disesuaikan otomatis jika ini transfer.';
-      openModal('confirmModal');
+      );
     }
 
     function cancelConfirm() {
@@ -1458,7 +1473,7 @@
       let out = groups.map(g => {
         const isToday = g.key === todayKey;
         const head = `<div class="history-group-head"><span>${isToday ? 'Hari Ini' : formatRekapDate(g.key)}</span><span class="${isToday ? 'live-tag' : 'locked-tag'}">${isToday ? 'Aktif' : 'Terkunci'}</span></div>`;
-        const rows = g.items.map(t => renderActivityRow(t, true).replace(' card-item', '')).join('');
+        const rows = g.items.map(t => renderActivityRow(t, false)).join('');
         return head + `<div class="history-group-card">${rows}</div>`;
       }).join('');
       if (all.length > historyLimit) {
@@ -1732,32 +1747,22 @@
 
     function exportBackup() {
       const payload = {
+        version: '1.2',
+        exportedAt: new Date().toISOString(),
         modalBalance: Number(data.modalBalance) || 0,
-        transactions: Array.isArray(data.transactions) ? data.transactions : []
+        transactions: Array.isArray(data.transactions) ? data.transactions : [],
+        extras: {
+          katalog: loadKatalog(),
+          belanja: loadBelanja(),
+          presets: getExpPresets(),
+          freq: loadBelanjaFreq()
+        }
       };
       const jsonStr = JSON.stringify(payload, null, 2);
       const filename = `backup-catatan-saldo-${new Date().toISOString().slice(0, 10)}.json`;
 
-      if (window.AndroidFile && typeof window.AndroidFile.saveJson === 'function') {
-        const res = String(window.AndroidFile.saveJson(filename, jsonStr) || '');
-        closeModal('backupModal');
-        if (res.startsWith('OK:')) {
-          showPopup('File tersimpan di:\n' + res.slice(3), 'success', 'Export Berhasil');
-        } else {
-          showPopup('Gagal menyimpan file: ' + res.replace(/^ERR:/, ''), 'error', 'Export Gagal');
-        }
-        return;
-      }
-
-      const blob = new Blob([jsonStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
       closeModal('backupModal');
-      showPopup('Backup JSON diunduh (mode browser).', 'success');
+      saveJsonFile(filename, jsonStr, 'Export Berhasil', 'Export Gagal', 'Backup JSON diunduh (mode browser).');
     }
 
     function importBackup(event) {
@@ -1774,6 +1779,12 @@
             settings: { theme: data.settings.theme, fingerprint: data.settings.fingerprint }
           };
           saveData();
+          if (parsed.extras && typeof parsed.extras === 'object') {
+            if (Array.isArray(parsed.extras.katalog)) saveKatalog(parsed.extras.katalog);
+            if (Array.isArray(parsed.extras.belanja)) localStorage.setItem(BELANJA_KEY, JSON.stringify(parsed.extras.belanja));
+            if (Array.isArray(parsed.extras.presets)) saveExpPresets(parsed.extras.presets);
+            if (parsed.extras.freq && typeof parsed.extras.freq === 'object') localStorage.setItem(FREQ_KEY, JSON.stringify(parsed.extras.freq));
+          }
           applyTheme();
           renderHome();
           renderHistory();
@@ -1791,19 +1802,20 @@
 
     function confirmResetAll() {
       closeModal('backupModal');
-      confirmCallback = () => {
-        data = cloneDefaultData();
-        saveData();
-        applyTheme();
-        renderHome();
-        renderHistory();
-        renderWallet();
-        renderMe();
-        showToast('Semua data berhasil direset', 'success');
-      };
-      document.getElementById('confirmTitle').textContent = 'Reset Semua Data?';
-      document.getElementById('confirmMsg').textContent = 'Saldo modal dan seluruh riwayat akan dihapus.';
-      openModal('confirmModal');
+      askConfirm(
+        'Reset Semua Data?',
+        'Saldo modal dan seluruh riwayat akan dihapus.',
+        () => {
+          data = cloneDefaultData();
+          saveData();
+          applyTheme();
+          renderHome();
+          renderHistory();
+          renderWallet();
+          renderMe();
+          showToast('Semua data berhasil direset', 'success');
+        }
+      );
     }
 
     // --- Cache PWA ---
@@ -1973,11 +1985,105 @@
         String(now.getMinutes()).padStart(2, '0');
     }
 
+    function askConfirm(title, msg, cb) {
+      confirmCallback = cb;
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMsg').textContent = msg;
+      openModal('confirmModal');
+    }
+
+    function saveJsonFile(filename, jsonStr, okTitle, errTitle, browserMsg) {
+      if (window.AndroidFile && typeof window.AndroidFile.saveJson === 'function') {
+        const res = String(window.AndroidFile.saveJson(filename, jsonStr) || '');
+        if (res.startsWith('OK:')) {
+          showPopup('File tersimpan di:\n' + res.slice(3), 'success', okTitle);
+        } else {
+          showPopup('Gagal menyimpan file: ' + res.replace(/^ERR:/, ''), 'error', errTitle);
+        }
+        return;
+      }
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      showPopup(browserMsg, 'success', okTitle);
+    }
+
+    function normalizeListWithIds(list, prefix, storageSaver) {
+      let changed = false;
+      const out = (Array.isArray(list) ? list : []).map((it, i) => {
+        if (it && it.id) return it;
+        changed = true;
+        return Object.assign({}, it, { id: `${prefix}_legacy_${Date.now()}_${i}` });
+      });
+      if (changed && typeof storageSaver === 'function') storageSaver(out);
+      return out;
+    }
+
     // --- Katalog Harga & Daftar Belanja ---
+    const ROKOK_KEYWORDS = [
+      'mahayana', 'selera', 'jenaka', 'kuasa', 'win click', 'win kretek',
+      'evo ', 'trivo', 'madumoro', '76 ', 'evolution', 'esse ', 'aroma ',
+      'neslite', 'samsu', 'super 12', 'gajah baru', 'surya ', 'gudang garam',
+      'marlboro', 'barboro', 'coklat extra', 'coklat elite', 'djarum',
+      'black matcha', 'jazzy', 'jezy', 'jarum ', 'camel ', 'juara ',
+      'envio', 'magnum', 'jinggo', 'arja', 'dunhill', 'class mild',
+      'sampoerna', 'twist ', 'ziga', 'country', 'lucky strike', 'gp x',
+      'rokok', 'mild', 'kretek', 'filter'
+    ];
+
+    function isRokokItem(name) {
+      const s = String(name || '').toLowerCase();
+      if (s.includes('botol') || s.includes('teh ')) return false;
+      return ROKOK_KEYWORDS.some(k => s.includes(k));
+    }
+
+    function compareKatalogItems(a, b) {
+      const ra = isRokokItem(a.name) ? 0 : 1;
+      const rb = isRokokItem(b.name) ? 0 : 1;
+      if (ra !== rb) return ra - rb;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'id', { numeric: true, sensitivity: 'base' });
+    }
+
+    let katSortMode = 'default';
+    let editingKatId = null;
+
+    function loadBelanjaFreq() {
+      try {
+        const obj = JSON.parse(localStorage.getItem(FREQ_KEY) || '{}');
+        return obj && typeof obj === 'object' ? obj : {};
+      } catch { return {}; }
+    }
+
+    function bumpBelanjaFreq(name) {
+      const key = String(name || '').trim().toLowerCase();
+      if (!key) return;
+      const freq = loadBelanjaFreq();
+      freq[key] = (Number(freq[key]) || 0) + 1;
+      localStorage.setItem(FREQ_KEY, JSON.stringify(freq));
+    }
+
+    function getBelanjaFreq(name) {
+      const key = String(name || '').trim().toLowerCase();
+      const freq = loadBelanjaFreq();
+      return Number(freq[key]) || 0;
+    }
+
+    function setKatSortMode(mode) {
+      katSortMode = mode;
+      document.querySelectorAll('#page-katalog .kat-sort-pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.mode === mode);
+      });
+      renderKatalogList();
+    }
+
     function loadKatalog() {
       try {
         const a = JSON.parse(localStorage.getItem(KATALOG_KEY) || '[]');
-        return Array.isArray(a) ? a : [];
+        return normalizeListWithIds(a, 'kat', saveKatalog);
       } catch { return []; }
     }
     function saveKatalog(a) { localStorage.setItem(KATALOG_KEY, JSON.stringify(a)); }
@@ -1985,7 +2091,10 @@
     function loadBelanja() {
       try {
         const a = JSON.parse(localStorage.getItem(BELANJA_KEY) || '[]');
-        return Array.isArray(a) ? a : [];
+        return normalizeListWithIds(a, 'bel', items => {
+          localStorage.setItem(BELANJA_KEY, JSON.stringify(items));
+          setTimeout(updateBelanjaHomeCard, 0);
+        });
       } catch { return []; }
     }
     function saveBelanja(a) {
@@ -2002,18 +2111,14 @@
       if (badge) badge.textContent = list.length ? list.length + ' item' : 'Buka';
     }
 
-    function openKatalogModal() {
-      renderKatalogList();
-      openModal('katalogModal');
-    }
-
     function addKatalogItem() {
       const nameEl = document.getElementById('katNameInput');
       const priceEl = document.getElementById('katPriceInput');
       const name = (nameEl.value || '').trim();
       const price = parseRibuan(priceEl.value);
-      if (!name || !price) {
-        showToast('Nama & harga wajib diisi', 'error');
+      if (!name) {
+        showToast('Nama barang wajib diisi', 'error');
+        nameEl.focus();
         return;
       }
       const list = loadKatalog();
@@ -2022,7 +2127,7 @@
         list[existIdx].price = price;
         showToast('Harga diperbarui: ' + name, 'success');
       } else {
-        list.unshift({ id: 'kat_' + Date.now(), name, price });
+        list.unshift({ id: 'kat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name, price });
         showToast('Ditambahkan ke katalog', 'success');
       }
       saveKatalog(list);
@@ -2030,6 +2135,40 @@
       priceEl.value = '';
       renderKatalogList();
       nameEl.focus();
+    }
+
+    function startEditKatalog(id) {
+      editingKatId = id;
+      renderKatalogList();
+      setTimeout(() => {
+        const el = document.getElementById('editKatPrice_' + id);
+        if (el) { el.focus(); el.select(); }
+      }, 60);
+    }
+
+    function cancelEditKatalog() {
+      editingKatId = null;
+      renderKatalogList();
+    }
+
+    function saveEditKatalog(id) {
+      const list = loadKatalog();
+      const idx = list.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const nameEl = document.getElementById('editKatName_' + id);
+      const priceEl = document.getElementById('editKatPrice_' + id);
+      const newName = (nameEl ? nameEl.value : list[idx].name).trim();
+      const newPrice = parseRibuan(priceEl ? priceEl.value : 0);
+      if (!newName) {
+        showToast('Nama barang tidak boleh kosong', 'error');
+        return;
+      }
+      list[idx].name = newName;
+      list[idx].price = newPrice;
+      saveKatalog(list);
+      editingKatId = null;
+      renderKatalogList();
+      showToast('Harga disimpan: ' + newName, 'success');
     }
 
     function exportKatalogJson() {
@@ -2040,23 +2179,15 @@
       }
       const jsonStr = JSON.stringify(list, null, 2);
       const filename = `katalog-harga-${new Date().toISOString().slice(0, 10)}.json`;
-      if (window.AndroidFile && typeof window.AndroidFile.saveJson === 'function') {
-        const res = String(window.AndroidFile.saveJson(filename, jsonStr) || '');
-        if (res.startsWith('OK:')) {
-          showPopup('Katalog tersimpan di:\n' + res.slice(3), 'success', 'Export Berhasil');
-        } else {
-          showPopup('Gagal menyimpan file: ' + res.replace(/^ERR:/, ''), 'error', 'Export Gagal');
-        }
-        return;
-      }
-      const blob = new Blob([jsonStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Katalog JSON diunduh', 'success');
+      saveJsonFile(filename, jsonStr, 'Export Berhasil', 'Export Gagal', 'Katalog JSON diunduh (mode browser).');
+    }
+
+    function parseImportPrice(raw) {
+      if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+      const s = String(raw ?? '').trim();
+      if (!s) return 0;
+      if (/^[0-9]+(\.[0-9]+)?$/.test(s)) return Number(s) || 0;
+      return parseRibuan(s);
     }
 
     function importKatalogJson(event) {
@@ -2070,16 +2201,16 @@
           if (!arr) throw new Error('Format tidak valid');
           const cur = loadKatalog();
           let added = 0, updated = 0;
-          arr.forEach(item => {
+          arr.forEach((item, i) => {
             const name = String((item && (item.name || item.nama)) || '').trim();
-            const price = Number(item && (item.price ?? item.harga)) || 0;
+            const price = parseImportPrice(item && (item.price ?? item.harga));
             if (!name || price < 0) return;
             const idx = cur.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
             if (idx >= 0) {
               cur[idx].price = price;
               updated++;
             } else {
-              cur.unshift({ id: 'kat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name, price });
+              cur.unshift({ id: 'kat_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5), name, price });
               added++;
             }
           });
@@ -2094,32 +2225,75 @@
       event.target.value = '';
     }
 
-    function deleteKatalogItem(idx) {
+    function deleteKatalogItem(id) {
       const list = loadKatalog();
-      if (!list[idx]) return;
-      list.splice(idx, 1);
-      saveKatalog(list);
-      renderKatalogList();
-      showToast('Barang dihapus dari katalog', 'success');
+      const target = list.find(x => x.id === id);
+      if (!target) return;
+      const itemName = target.name;
+      askConfirm(
+        'Hapus Barang Katalog?',
+        `Yakin ingin menghapus "${itemName}" dari katalog?`,
+        () => {
+          const cur = loadKatalog().filter(x => x.id !== id);
+          saveKatalog(cur);
+          if (editingKatId === id) editingKatId = null;
+          renderKatalogList();
+          showToast('Barang dihapus dari katalog', 'success');
+        }
+      );
     }
 
     function renderKatalogList() {
       const wrap = document.getElementById('katalogListWrap');
+      const badge = document.getElementById('katCountBadge');
+      const searchEl = document.getElementById('katSearchInput');
       if (!wrap) return;
       const list = loadKatalog();
+      if (badge) badge.textContent = list.length + ' barang';
+      const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
       if (!list.length) {
-        wrap.innerHTML = '<div class="empty-state">Katalog kosong. Tambahkan nama barang & harga per biji di atas.</div>';
+        wrap.innerHTML = '<div class="empty-state">Katalog kosong. Tambahkan barang di atas atau gunakan tombol <b>Import</b>.</div>';
         return;
       }
-      wrap.innerHTML = list.map((it, idx) =>
-        `<div class="bel-item">` +
-          `<div style="min-width:0; flex:1;">` +
-            `<div class="bel-text">${escapeHtml(it.name)}</div>` +
-            `<div class="bel-sub">${rupiah(it.price)} / pcs</div>` +
-          `</div>` +
-          `<button type="button" class="act-close-btn" onclick="deleteKatalogItem(${idx})" title="Hapus">${CLOSE_SVG}</button>` +
-        `</div>`
-      ).join('');
+      const filtered = list
+        .filter(it => !q || String(it.name || '').toLowerCase().includes(q))
+        .sort((a, b) => {
+          if (katSortMode === 'freq') {
+            const diff = getBelanjaFreq(b.name) - getBelanjaFreq(a.name);
+            if (diff !== 0) return diff;
+          }
+          return compareKatalogItems(a, b);
+        });
+      if (!filtered.length) {
+        wrap.innerHTML = '<div class="empty-state">Barang tidak ditemukan.</div>';
+        return;
+      }
+      wrap.innerHTML = filtered.slice(0, 120).map(it => {
+        const safeId = escapeHtml(it.id);
+        if (editingKatId === it.id) {
+          return (
+            `<div class="bel-item" style="flex-direction:column; align-items:stretch; gap:8px;">` +
+              `<div style="display:flex; gap:8px;">` +
+                `<input type="text" id="editKatName_${safeId}" value="${escapeHtml(it.name)}" style="flex:1.4; padding:9px 10px; font-size:13.5px;" />` +
+                `<input type="text" id="editKatPrice_${safeId}" inputmode="numeric" value="${it.price ? Number(it.price).toLocaleString('id-ID') : ''}" placeholder="0" oninput="formatInputRibuan(this)" style="flex:0.9; padding:9px 10px; font-size:13.5px;" onkeydown="if(event.key==='Enter') saveEditKatalog('${safeId}')" />` +
+              `</div>` +
+              `<div class="grid-2">` +
+                `<button type="button" class="btn btn-outline" style="padding:8px; font-size:12.5px;" onclick="cancelEditKatalog()">Batal</button>` +
+                `<button type="button" class="btn" style="padding:8px; font-size:12.5px;" onclick="saveEditKatalog('${safeId}')">Simpan</button>` +
+              `</div>` +
+            `</div>`
+          );
+        }
+        return (
+          `<div class="bel-item">` +
+            `<div style="min-width:0; flex:1; cursor:pointer;" onclick="startEditKatalog('${safeId}')">` +
+              `<div class="bel-text">${escapeHtml(it.name)}</div>` +
+              `<div class="bel-sub">${rupiah(it.price)} / pcs <span style="color:var(--primary-bright); font-weight:600;">• Tap untuk edit</span></div>` +
+            `</div>` +
+            `<button type="button" class="act-close-btn" onclick="deleteKatalogItem('${safeId}')" title="Hapus">${CLOSE_SVG}</button>` +
+          `</div>`
+        );
+      }).join('');
     }
 
     function openPilihBelanjaModal() {
@@ -2132,39 +2306,48 @@
 
     function renderPilihBelanjaList() {
       const wrap = document.getElementById('pilihBelanjaWrap');
-      const s = document.getElementById('pilihSearchInput');
-      const q = (s ? s.value : '').trim().toLowerCase();
+      const inp = document.getElementById('pilihSearchInput');
+      if (!wrap) return;
+      const q = (inp ? inp.value : '').trim().toLowerCase();
       const kat = loadKatalog();
       if (!kat.length) {
         wrap.innerHTML = '<div class="empty-state">Katalog kosong. Tambahkan barang lewat tab <b>Saya → Katalog Harga Barang</b>.</div>';
         return;
       }
       const filtered = kat
-        .map((it, idx) => ({ it, idx }))
-        .filter(x => !q || String(x.it.name || '').toLowerCase().includes(q));
+        .filter(it => !q || String(it.name || '').toLowerCase().includes(q))
+        .sort((a, b) => {
+          const diff = getBelanjaFreq(b.name) - getBelanjaFreq(a.name);
+          if (diff !== 0) return diff;
+          return compareKatalogItems(a, b);
+        });
       if (!filtered.length) {
         wrap.innerHTML = '<div class="empty-state">Barang tidak ditemukan di katalog.</div>';
         return;
       }
-      wrap.innerHTML = filtered.map(({ it, idx }) =>
-        `<div class="bel-item">` +
-          `<div style="min-width:0; flex:1;">` +
-            `<div class="bel-text">${escapeHtml(it.name)}</div>` +
-            `<div class="bel-sub">${rupiah(it.price)} / pcs</div>` +
-          `</div>` +
-          `<div style="display:flex; align-items:center; gap:6px;">` +
-            `<input type="number" id="pickQty_${idx}" min="1" value="1" style="width:58px; padding:7px 8px; text-align:center; font-size:13px;" />` +
-            `<button type="button" class="btn" style="width:auto; padding:8px 12px; font-size:12px;" onclick="addToBelanja(${idx})">+ Tambah</button>` +
-          `</div>` +
-        `</div>`
-      ).join('');
+      wrap.innerHTML = filtered.slice(0, 80).map(it => {
+        const freq = getBelanjaFreq(it.name);
+        const safeId = escapeHtml(it.id);
+        return (
+          `<div class="bel-item">` +
+            `<div style="min-width:0; flex:1;">` +
+              `<div class="bel-text">${escapeHtml(it.name)}</div>` +
+              `<div class="bel-sub">${rupiah(it.price)} / pcs${freq ? ' • <b style="color:var(--primary-bright);">' + freq + 'x dibeli</b>' : ''}</div>` +
+            `</div>` +
+            `<div style="display:flex; align-items:center; gap:6px;">` +
+              `<input type="number" id="pickQty_${safeId}" min="1" value="1" oninput="if(this.value!==''&&Number(this.value)<1)this.value=1" style="width:58px; padding:7px 8px; text-align:center; font-size:13px;" />` +
+              `<button type="button" class="btn" style="width:auto; padding:8px 12px; font-size:12px;" onclick="addToBelanja('${safeId}')">+ Tambah</button>` +
+            `</div>` +
+          `</div>`
+        );
+      }).join('');
     }
 
-    function addToBelanja(katIdx) {
+    function addToBelanja(katId) {
       const kat = loadKatalog();
-      const it = kat[katIdx];
+      const it = kat.find(x => x.id === katId);
       if (!it) return;
-      const qtyEl = document.getElementById('pickQty_' + katIdx);
+      const qtyEl = document.getElementById('pickQty_' + katId);
       const qty = Math.max(1, parseInt(qtyEl ? qtyEl.value : '1', 10) || 1);
       const list = loadBelanja();
       const existIdx = list.findIndex(x => !x.done && x.name.toLowerCase() === it.name.toLowerCase());
@@ -2172,8 +2355,9 @@
         list[existIdx].qty = (Number(list[existIdx].qty) || 1) + qty;
         list[existIdx].price = it.price;
       } else {
-        list.unshift({ id: 'bel_' + Date.now(), name: it.name, price: it.price, qty, done: false });
+        list.unshift({ id: 'bel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: it.name, price: it.price, qty, done: false });
       }
+      bumpBelanjaFreq(it.name);
       saveBelanja(list);
       renderBelanjaPage();
       showToast(it.name + ' (+' + qty + ') masuk daftar', 'success');
@@ -2188,54 +2372,71 @@
       const pendingTotal = list.filter(x => !x.done).reduce((s, x) => s + ((Number(x.price) || 0) * (Number(x.qty) || 1)), 0);
       if (totalEl) totalEl.textContent = rupiah(pendingTotal);
       if (!list.length) {
-        wrap.innerHTML = '<div class="empty-state">Daftar belanja kosong. Ketuk <b>+ Pilih</b> untuk menambah dari katalog.</div>';
+        wrap.innerHTML = '<div class="empty-state">Daftar belanja kosong. Ketuk <b>+ Pilih Barang</b> untuk menambah dari katalog.</div>';
         return;
       }
-      const sorted = list.map((item, idx) => ({ item, idx })).sort((a, b) => Number(!!a.item.done) - Number(!!b.item.done));
-      wrap.innerHTML = sorted.map(({ item, idx }) => {
+      const sorted = list.slice().sort((a, b) => Number(!!a.done) - Number(!!b.done));
+      wrap.innerHTML = sorted.map(item => {
         const sub = (Number(item.price) || 0) * (Number(item.qty) || 1);
+        const safeId = escapeHtml(item.id);
         return (
           `<div class="bel-item${item.done ? ' done' : ''}">` +
-            `<div class="bel-left" onclick="toggleBelanjaItem(${idx})">` +
+            `<div class="bel-left" onclick="toggleBelanjaItem('${safeId}')">` +
               `<div class="bel-check"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>` +
               `<div style="min-width:0; flex:1;">` +
                 `<div class="bel-text">${escapeHtml(item.name)}</div>` +
                 `<div class="bel-sub">${item.qty}x @${rupiah(item.price)} = <b>${rupiah(sub)}</b></div>` +
               `</div>` +
             `</div>` +
-            `<button type="button" class="act-close-btn" onclick="deleteBelanjaItem(${idx})" title="Hapus">${CLOSE_SVG}</button>` +
+            `<button type="button" class="act-close-btn" onclick="deleteBelanjaItem('${safeId}')" title="Hapus">${CLOSE_SVG}</button>` +
           `</div>`
         );
       }).join('');
     }
 
-    function toggleBelanjaItem(idx) {
+    function toggleBelanjaItem(id) {
       const list = loadBelanja();
-      if (!list[idx]) return;
+      const idx = list.findIndex(x => x.id === id);
+      if (idx === -1) return;
       list[idx].done = !list[idx].done;
       saveBelanja(list);
       renderBelanjaPage();
     }
 
-    function deleteBelanjaItem(idx) {
+    function deleteBelanjaItem(id) {
       const list = loadBelanja();
-      if (!list[idx]) return;
-      list.splice(idx, 1);
-      saveBelanja(list);
-      renderBelanjaPage();
-      showToast('Item dihapus', 'success');
+      const target = list.find(x => x.id === id);
+      if (!target) return;
+      const itemName = target.name;
+      askConfirm(
+        'Hapus Item Belanja?',
+        `Yakin ingin menghapus "${itemName}" dari daftar belanja?`,
+        () => {
+          const cur = loadBelanja().filter(x => x.id !== id);
+          saveBelanja(cur);
+          renderBelanjaPage();
+          showToast('Item dihapus', 'success');
+        }
+      );
     }
 
     function clearDoneBelanja() {
       const list = loadBelanja();
-      const remain = list.filter(x => !x.done);
-      if (remain.length === list.length) {
+      const doneCount = list.filter(x => x.done).length;
+      if (!doneCount) {
         showToast('Belum ada item yang dicentang', 'error');
         return;
       }
-      saveBelanja(remain);
-      renderBelanjaPage();
-      showToast('Item selesai dibersihkan', 'success');
+      askConfirm(
+        'Hapus Item Selesai?',
+        `Yakin ingin menghapus ${doneCount} item yang sudah dicentang?`,
+        () => {
+          const remain = loadBelanja().filter(x => !x.done);
+          saveBelanja(remain);
+          renderBelanjaPage();
+          showToast('Item selesai dibersihkan', 'success');
+        }
+      );
     }
 
     async function copyBelanjaList() {
