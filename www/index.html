@@ -1109,7 +1109,7 @@
     function saveTransaction() {
       const nom = parseRibuan(document.getElementById('trxNominal').value);
       if (!nom) {
-        showToast('Isi nominal dulu', 'error');
+        showToast('Nominal transfer wajib diisi', 'error');
         return;
       }
       const totalCut = nom + costFee;
@@ -1130,7 +1130,7 @@
       saveData();
       closeModal('trxModal');
       renderHome();
-      showToast('Transaksi tersimpan', 'success');
+      showToast('Transfer berhasil disimpan', 'success');
     }
 
     // --- Pengeluaran ---
@@ -1145,7 +1145,7 @@
       const title = document.getElementById('expTitle').value.trim();
       const amt = parseRibuan(document.getElementById('expAmount').value);
       if (!title || !amt) {
-        showToast('Lengkapi judul & jumlah', 'error');
+        showToast('Judul dan nominal wajib diisi', 'error');
         return;
       }
       data.transactions.unshift({
@@ -1159,7 +1159,7 @@
       saveData();
       closeModal('expModal');
       renderHome();
-      showToast('Pengeluaran dicatat', 'success');
+      showToast('Pengeluaran berhasil dicatat', 'success');
     }
 
     // --- Hapus & Konfirmasi ---
@@ -1169,7 +1169,7 @@
         if (idx === -1) return;
         const item = data.transactions[idx];
         if (getBizDateKey(item.ts) !== getBizDateKey()) {
-          showToast('Shift sudah lewat, tidak bisa dihapus', 'error');
+          showToast('Shift sudah lewat, transaksi terkunci', 'error');
           return;
         }
         if (item.type === 'trx') {
@@ -1180,7 +1180,7 @@
         renderHome();
         renderHistory();
         renderWallet();
-        showToast('Data dihapus', 'success');
+        showToast('Transaksi berhasil dihapus', 'success');
       };
       document.getElementById('confirmTitle').textContent = 'Hapus Transaksi?';
       document.getElementById('confirmMsg').textContent = 'Saldo modal akan disesuaikan otomatis jika ini transfer.';
@@ -1203,7 +1203,7 @@
       const inp = document.getElementById('walletInputSaldo');
       const val = parseRibuan(inp.value);
       if (mode === 'add' && val <= 0) {
-        showToast('Ketik nominal dulu', 'error');
+        showToast('Masukkan nominal saldo dulu', 'error');
         inp.focus();
         return;
       }
@@ -1224,7 +1224,7 @@
       inp.value = '';
       renderHome();
       renderWallet();
-      showToast((mode === 'add' ? 'Ditambah ' : 'Disetel ') + rupiah(next), 'success');
+      showToast((mode === 'add' ? 'Saldo ditambah ' : 'Saldo disetel ') + rupiah(next), 'success');
     }
 
     // --- Render Aktivitas & Halaman ---
@@ -1428,16 +1428,57 @@
         : '<div class="empty-state">Tidak ada transaksi pada shift ini.</div>';
 
       document.getElementById('dayDetailCopyBtn').onclick = async () => {
-        const text = [
-          'Rekap ' + formatRekapDate(key) + ' (04:00 - 03:59 WIB)',
-          'Total Transfer: ' + rupiah(trxSum),
-          'Fee: +' + rupiah(profitSum),
-          'Pengeluaran Laci: -' + rupiah(expSum),
-          'Sisa Modal Murni: ' + rupiah(modalEnd !== undefined ? modalEnd : data.modalBalance)
-        ].join('\n');
+        const allShift = data.transactions.filter(t => getBizDateKey(t.ts) === key);
+        const trxList = items.filter(t => t.type === 'trx').slice().reverse();
+        const expList = items.filter(t => t.type === 'exp').slice().reverse();
+        let modalCut = 0, adjSum = 0;
+        allShift.forEach(t => {
+          if (t.type === 'trx') modalCut += (Number(t.nominal) || 0) + (Number(t.costFee) || 0);
+          if (t.type === 'adjust') adjSum += Number(t.nominal) || 0;
+        });
+        const akhir = modalEnd !== undefined ? modalEnd : (Number(data.modalBalance) || 0);
+        const awal = akhir + modalCut - adjSum;
+        const fmtJam = ts => {
+          const d = new Date(ts || Date.now());
+          return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+        };
+        const line = '─────────────────';
+
+        const lines = [
+          '*REKAP SHIFT • ' + formatRekapDate(key) + '*',
+          '04:00 – 03:59 WIB',
+          line,
+          'Modal Awal   : ' + rupiah(awal),
+          'Modal Akhir  : ' + rupiah(akhir),
+          'Transfer     : ' + rupiah(trxSum) + ' (' + trxList.length + 'x)',
+          'Fee / Profit : +' + rupiah(profitSum),
+          'Pengeluaran  : -' + rupiah(expSum) + ' (' + expList.length + 'x)',
+          line,
+        ];
+
+        if (trxList.length) {
+          lines.push('*Transfer*');
+          trxList.forEach(t => {
+            const fee = t.adminFee ? ' (+' + rupiah(t.adminFee) + ')' : '';
+            lines.push('• ' + fmtJam(t.ts) + ' ' + (t.note || 'Transfer') + ' ' + rupiah(t.nominal) + fee);
+          });
+          lines.push('');
+        }
+
+        if (expList.length) {
+          lines.push('*Pengeluaran*');
+          expList.forEach(t => {
+            lines.push('• ' + fmtJam(t.ts) + ' ' + (t.title || 'Pengeluaran') + ' -' + rupiah(t.nominal));
+          });
+          lines.push('');
+        }
+
+        lines.push(line, '_Catatan Saldo • Abdroxzi_');
+        const text = lines.join('
+');
         try {
           await navigator.clipboard.writeText(text);
-          showToast('Ringkasan disalin', 'success');
+          showToast('Ringkasan rekap disalin', 'success');
         } catch {
           showPopup(text, 'success', 'Ringkasan Rekap');
         }
@@ -1489,7 +1530,7 @@
           data.settings.fingerprint = true;
           saveData();
           renderMe();
-          showToast('Sidik jari aktif', 'success');
+          showToast('Kunci sidik jari diaktifkan', 'success');
         } else {
           showPopup('Pendaftaran sidik jari dibatalkan atau gagal.', 'error', 'Info Keamanan');
         }
@@ -1497,9 +1538,9 @@
       }
       if (mode === 'test') {
         if (success) {
-          showToast('Test sidik jari BERHASIL', 'success');
+          showToast('Tes sidik jari berhasil', 'success');
         } else {
-          showToast('Test sidik jari gagal / dibatalkan', 'error');
+          showToast('Tes sidik jari gagal atau dibatalkan', 'error');
         }
         return;
       }
@@ -1526,7 +1567,7 @@
         data.settings.fingerprint = false;
         saveData();
         renderMe();
-        showToast('Sidik jari dinonaktifkan', 'success');
+        showToast('Kunci sidik jari dinonaktifkan', 'success');
         return;
       }
       if (!(window.AndroidBiometric && typeof window.AndroidBiometric.authenticate === 'function')) {
@@ -1641,7 +1682,7 @@
         renderHistory();
         renderWallet();
         renderMe();
-        showToast('Semua data direset', 'success');
+        showToast('Semua data berhasil direset', 'success');
       };
       document.getElementById('confirmTitle').textContent = 'Reset Semua Data?';
       document.getElementById('confirmMsg').textContent = 'Saldo modal dan seluruh riwayat akan dihapus.';
@@ -1723,7 +1764,7 @@
       const inp = document.getElementById('expTitle');
       const val = (inp.value || '').trim();
       if (!val) {
-        showToast('Ketik nama dulu', 'error');
+        showToast('Ketik nama pengeluaran dulu', 'error');
         inp.focus();
         return;
       }
@@ -1731,7 +1772,9 @@
       if (!list.includes(val)) {
         list.push(val);
         saveExpPresets(list);
-        showToast('Tersimpan: ' + val, 'success');
+        showToast('Preset tersimpan: ' + val, 'success');
+      } else {
+        showToast('Sudah ada di daftar', 'error');
       }
       renderExpPickMenu();
     }
