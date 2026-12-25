@@ -269,6 +269,107 @@
       color: var(--danger); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
     }
     .act-close-btn:active { transform: scale(0.9); }
+    .act-lock-badge {
+      width: 28px; height: 28px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--muted); display: flex; align-items: center; justify-content: center;
+      opacity: 0.65; flex-shrink: 0;
+    }
+    .history-group-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; font-weight: 700; color: var(--muted);
+      padding: 8px 4px 4px; text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .history-group-head .locked-tag {
+      font-size: 10.5px; padding: 2px 8px; border-radius: 99px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      text-transform: none; letter-spacing: 0;
+    }
+    .history-group-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 4px 12px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .history-group-card .act-row {
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 9px;
+    }
+    .history-group-card .act-row:last-child {
+      border-bottom: none;
+    }
+    .history-group-card .act-badge {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      font-size: 11px;
+    }
+    .history-group-card .act-title { font-size: 13.5px; }
+    .history-group-card .act-sub { font-size: 11.5px; }
+    .history-group-card .act-amount { font-size: 13.5px; }
+    .history-group-card .act-close-btn,
+    .history-group-card .act-lock-badge {
+      width: 24px; height: 24px; border-radius: 7px;
+    }
+    #historyList .act-row.card-item {
+      padding: 8px 10px;
+      border-radius: 13px;
+      gap: 9px;
+      margin-bottom: 0;
+    }
+    #historyList { gap: 6px; }
+    #historyList .act-badge {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      font-size: 11px;
+    }
+    #historyList .act-title { font-size: 13.5px; margin-bottom: 1px; }
+    #historyList .act-sub { font-size: 11px; }
+    #historyList .act-amount { font-size: 13.5px; }
+    #historyList .act-close-btn,
+    #historyList .act-lock-badge {
+      width: 24px; height: 24px;
+      border-radius: 7px;
+    }
+    .history-table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2px 12px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+    .history-table-card .act-row {
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+    .history-table-card .act-row:last-child { border-bottom: none; }
+    .history-table-card .act-left { gap: 8px; }
+    .history-table-card .act-badge {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      font-size: 0;
+      padding: 0;
+      border: none;
+    }
+    .history-table-card .act-badge.in { background: var(--primary-bright); }
+    .history-table-card .act-badge.out { background: var(--danger); }
+    .history-table-card .act-title { font-size: 13px; margin-bottom: 0; display: inline; }
+    .history-table-card .act-sub { font-size: 11px; opacity: 0.85; }
+    .history-table-card .act-amount { font-size: 13px; }
+    .history-table-card .act-close-btn,
+    .history-table-card .act-lock-badge {
+      width: 22px; height: 22px;
+      border-radius: 6px;
+    }
+    .history-group-head .live-tag {
+      font-size: 10.5px; padding: 2px 8px; border-radius: 99px;
+      background: var(--primary-soft); border: 1px solid var(--primary-border); color: var(--primary-bright);
+      text-transform: none; letter-spacing: 0;
+    }
 
     .empty-state {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -448,6 +549,18 @@
 
     .kb-open .modal-bg.show { align-items: flex-start; padding-top: 12px; }
     .kb-open .modal { max-height: calc(100vh - 280px); max-height: 68dvh; scroll-padding-bottom: 24px; }
+    
+    /* Tab Aktivitas: Hapus border luar kartu, garis pemisah tetap ada */
+    .history-group-card {
+      border: none !important;
+      box-shadow: none !important;
+    }
+    .history-group-card .act-row {
+      border-bottom: 1px solid var(--border) !important;
+    }
+    .history-group-card .act-row:last-child {
+      border-bottom: none !important;
+    }
   </style>
 </head>
 <body>
@@ -836,6 +949,7 @@
     const STORAGE_KEY = 'catatan_saldo_murni_v5';
     const PRESET_KEY = 'catatan_exp_presets_v1';
     const CLOSE_SVG = '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+    const LOCK_SVG = '<svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
     const defaultData = {
       modalBalance: 0,
       transactions: [],
@@ -1119,6 +1233,10 @@
         const idx = data.transactions.findIndex(t => t.id === id);
         if (idx === -1) return;
         const item = data.transactions[idx];
+        if (getBizDateKey(item.ts) !== getBizDateKey()) {
+          showToast('Shift sudah lewat, tidak bisa dihapus', 'error');
+          return;
+        }
         if (item.type === 'trx') {
           data.modalBalance = (Number(data.modalBalance) || 0) + (Number(item.nominal) || 0) + (Number(item.costFee) || 0);
         }
@@ -1192,12 +1310,14 @@
     function renderActivityRow(item, withActions = false) {
       const d = new Date(item.ts || Date.now());
       const shortDate =
-        d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) + ' ' +
         String(d.getHours()).padStart(2, '0') + ':' +
         String(d.getMinutes()).padStart(2, '0');
 
+      const isLocked = getBizDateKey(item.ts) !== getBizDateKey();
       const actionBtn = withActions
-        ? `<button class="act-close-btn" onclick="deleteTrx('${escapeHtml(item.id)}')" title="Hapus">${CLOSE_SVG}</button>`
+        ? (isLocked
+            ? `<div class="act-lock-badge" title="Shift sudah lewat (terkunci)">${LOCK_SVG}</div>`
+            : `<button class="act-close-btn" onclick="deleteTrx('${escapeHtml(item.id)}')" title="Hapus">${CLOSE_SVG}</button>`)
         : '';
 
       if (item.type === 'exp') {
@@ -1271,7 +1391,23 @@
         return;
       }
       const visible = all.slice(0, historyLimit);
-      let out = visible.map(t => renderActivityRow(t, true)).join('');
+      const todayKey = getBizDateKey();
+      const groups = [];
+      let currentGroup = null;
+      visible.forEach(t => {
+        const k = getBizDateKey(t.ts);
+        if (!currentGroup || currentGroup.key !== k) {
+          currentGroup = { key: k, items: [] };
+          groups.push(currentGroup);
+        }
+        currentGroup.items.push(t);
+      });
+      let out = groups.map(g => {
+        const isToday = g.key === todayKey;
+        const head = `<div class="history-group-head"><span>${isToday ? 'Hari Ini' : formatRekapDate(g.key)}</span><span class="${isToday ? 'live-tag' : 'locked-tag'}">${isToday ? 'Aktif' : 'Terkunci'}</span></div>`;
+        const rows = g.items.map(t => renderActivityRow(t, true).replace(' card-item', '')).join('');
+        return head + `<div class="history-group-card">${rows}</div>`;
+      }).join('');
       if (all.length > historyLimit) {
         const remain = all.length - historyLimit;
         out += `<button class="btn btn-outline" style="margin-top:4px;" onclick="loadMoreHistory()">Muat ${Math.min(30, remain)} Lagi (${remain} tersisa)</button>`;
