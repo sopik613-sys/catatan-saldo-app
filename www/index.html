@@ -1474,8 +1474,7 @@
         }
 
         lines.push(line, '_Catatan Saldo • Abdroxzi_');
-        const text = lines.join('
-');
+        const text = lines.join('\n');
         try {
           await navigator.clipboard.writeText(text);
           showToast('Ringkasan rekap disalin', 'success');
