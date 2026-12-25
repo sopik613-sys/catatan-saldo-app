@@ -769,6 +769,20 @@
       </div>
       <input type="file" id="importKatalogFile" accept=".json" style="display:none" onchange="importKatalogJson(event)" />
     </section>
+
+    <section id="page-pilih-belanja" class="page">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px;">
+        <button type="button" class="btn btn-outline" style="width:auto; padding:10px 14px;" onclick="switchPage('belanja', 'Daftar Belanja')">← Belanja</button>
+        <span class="bel-badge" id="pilihKatCountBadge">0 barang</span>
+      </div>
+
+      <div class="card" style="padding:14px;">
+        <div style="margin-bottom:10px;">
+          <input type="text" id="pilihSearchInput" placeholder="Ketik nama barang untuk mencari..." oninput="renderPilihBelanjaList()" />
+        </div>
+        <div id="pilihBelanjaWrap"></div>
+      </div>
+    </section>
   </main>
 
   <nav class="bottom-nav">
@@ -986,22 +1000,6 @@
     </div>
   </div>
 
-  <!-- Modal Pilih Belanja dari Katalog -->
-  <div id="pilihBelanjaModal" class="modal-bg">
-    <div class="modal">
-      <div class="modal-header">
-        <div class="modal-title">
-          <div class="menu-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
-          <span>Pilih Barang Belanja</span>
-        </div>
-        <button class="icon-btn" onclick="closeModal('pilihBelanjaModal')"><svg class="ico" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
-      </div>
-      <div style="margin-bottom:10px;">
-        <input type="text" id="pilihSearchInput" placeholder="Ketik nama barang untuk mencari..." oninput="renderPilihBelanjaList()" />
-      </div>
-      <div id="pilihBelanjaWrap" style="max-height:44vh; overflow-y:auto;"></div>
-    </div>
-  </div>
 
   <div id="appToast"></div>
 
@@ -1152,6 +1150,11 @@
       if (page === 'wallet') renderWallet();
       if (page === 'me') renderMe();
       if (page === 'belanja') renderBelanjaPage();
+      if (page === 'pilih-belanja') {
+        const inp = document.getElementById('pilihSearchInput');
+        if (inp) inp.value = '';
+        renderPilihBelanjaList();
+      }
       if (page === 'katalog') renderKatalogList();
     }
 
@@ -2297,19 +2300,19 @@
     }
 
     function openPilihBelanjaModal() {
-      const s = document.getElementById('pilihSearchInput');
-      if (s) s.value = '';
-      renderPilihBelanjaList();
-      openModal('pilihBelanjaModal');
-      setTimeout(() => { if (s) s.focus(); }, 120);
+      switchPage('pilih-belanja', 'Pilih Barang Belanja');
+      const inp = document.getElementById('pilihSearchInput');
+      setTimeout(() => { if (inp) inp.focus(); }, 120);
     }
 
     function renderPilihBelanjaList() {
       const wrap = document.getElementById('pilihBelanjaWrap');
       const inp = document.getElementById('pilihSearchInput');
+      const badge = document.getElementById('pilihKatCountBadge');
       if (!wrap) return;
       const q = (inp ? inp.value : '').trim().toLowerCase();
       const kat = loadKatalog();
+      if (badge) badge.textContent = kat.length + ' barang';
       if (!kat.length) {
         wrap.innerHTML = '<div class="empty-state">Katalog kosong. Tambahkan barang lewat tab <b>Saya → Katalog Harga Barang</b>.</div>';
         return;
