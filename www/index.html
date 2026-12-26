@@ -193,7 +193,6 @@
       border: 1px solid var(--border-strong); background: var(--bg);
       color: var(--text); font-size: 15px; font-weight: 600; outline: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
-      scroll-margin-bottom: 120px;
     }
     input::placeholder { color: var(--muted); font-weight: 400; opacity: 0.6; }
     input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
@@ -927,7 +926,7 @@
       </div>
       <div class="preview-box" style="margin-bottom:14px;">
         <div class="preview-row"><span>Total Transaksi</span><strong id="backupTrxCount">0 data</strong></div>
-        <div class="preview-row"><span>Lokasi Simpan</span><strong>Folder Download</strong></div>
+        <div class="preview-row"><span>Lokasi Simpan</span><strong>Penyimpanan Perangkat (Download)</strong></div>
       </div>
       <div class="settings-list" style="box-shadow:none; margin-bottom:12px;">
         <button class="setting-row" onclick="exportBackup()" style="padding:14px;">
@@ -1317,6 +1316,7 @@
           saveData();
           renderHome();
           renderHistory();
+          historyDirty = false;
           renderWallet();
           showToast('Transaksi berhasil dihapus', 'success');
         }
@@ -1476,7 +1476,7 @@
       let out = groups.map(g => {
         const isToday = g.key === todayKey;
         const head = `<div class="history-group-head"><span>${isToday ? 'Hari Ini' : formatRekapDate(g.key)}</span><span class="${isToday ? 'live-tag' : 'locked-tag'}">${isToday ? 'Aktif' : 'Terkunci'}</span></div>`;
-        const rows = g.items.map(t => renderActivityRow(t, false)).join('');
+        const rows = g.items.map(t => renderActivityRow(t, true)).join('');
         return head + `<div class="history-group-card">${rows}</div>`;
       }).join('');
       if (all.length > historyLimit) {
@@ -1572,7 +1572,7 @@
           if (t.type === 'trx') modalCut += (Number(t.nominal) || 0) + (Number(t.costFee) || 0);
           if (t.type === 'adjust') adjSum += Number(t.nominal) || 0;
         });
-        const akhir = modalEnd !== undefined ? modalEnd : (Number(data.modalBalance) || 0);
+        const akhir = Number.isFinite(Number(modalEnd)) ? Number(modalEnd) : (Number(data.modalBalance) || 0);
         const awal = akhir + modalCut - adjSum;
         const fmtJam = ts => {
           const d = new Date(ts || Date.now());
@@ -1659,7 +1659,10 @@
     }
 
     // --- Biometrik Native (AndroidBiometric) ---
+    let bioUnlockInFlight = false;
+
     window.__onBiometricResult = function(success, mode) {
+      bioUnlockInFlight = false;
       if (mode === 'register') {
         if (success) {
           data.settings.fingerprint = true;
@@ -1667,16 +1670,13 @@
           renderMe();
           showToast('Kunci sidik jari diaktifkan', 'success');
         } else {
+          renderMe();
           showPopup('Pendaftaran sidik jari dibatalkan atau gagal.', 'error', 'Info Keamanan');
         }
         return;
       }
       if (mode === 'test') {
-        if (success) {
-          showToast('Tes sidik jari berhasil', 'success');
-        } else {
-          showToast('Tes sidik jari gagal atau dibatalkan', 'error');
-        }
+        showToast(success ? 'Tes sidik jari berhasil' : 'Tes sidik jari gagal atau dibatalkan', success ? 'success' : 'error');
         return;
       }
       if (mode === 'unlock') {
@@ -1684,8 +1684,8 @@
         if (success) {
           if (errEl) errEl.textContent = '';
           document.getElementById('lockScreen').classList.remove('show');
-        } else {
-          if (errEl) errEl.textContent = 'Verifikasi gagal. Coba scan lagi.';
+        } else if (errEl) {
+          errEl.textContent = 'Verifikasi gagal. Coba scan lagi.';
         }
       }
     };
@@ -1735,7 +1735,14 @@
       const errEl = document.getElementById('lockError');
       if (errEl) errEl.textContent = '';
       if (window.AndroidBiometric && typeof window.AndroidBiometric.authenticate === 'function') {
-        window.AndroidBiometric.authenticate('unlock');
+        if (bioUnlockInFlight) return;
+        bioUnlockInFlight = true;
+        try {
+          window.AndroidBiometric.authenticate('unlock');
+        } catch {
+          bioUnlockInFlight = false;
+          if (errEl) errEl.textContent = 'Gagal membuka dialog sidik jari.';
+        }
         return;
       }
       document.getElementById('lockScreen').classList.remove('show');
@@ -1768,6 +1775,22 @@
       saveJsonFile(filename, jsonStr, 'Export Berhasil', 'Export Gagal', 'Backup JSON diunduh (mode browser).');
     }
 
+    function sanitizeImportedTransactions(arr) {
+      const allowedTypes = new Set(['trx', 'exp', 'adjust']);
+      return arr
+        .filter(item => item && typeof item === 'object' && allowedTypes.has(item.type))
+        .map((item, i) => ({
+          id: String(item.id || ('imp_' + Date.now() + '_' + i)),
+          type: item.type,
+          title: item.type === 'exp' ? String(item.title || 'Pengeluaran') : undefined,
+          nominal: Number.isFinite(Number(item.nominal)) ? Number(item.nominal) : 0,
+          costFee: item.type === 'trx' && Number.isFinite(Number(item.costFee)) ? Number(item.costFee) : 0,
+          adminFee: item.type === 'trx' && Number.isFinite(Number(item.adminFee)) ? Number(item.adminFee) : 0,
+          note: String(item.note || ''),
+          ts: Number.isFinite(Number(item.ts)) ? Number(item.ts) : Date.now()
+        }));
+    }
+
     function importBackup(event) {
       const file = event && event.target && event.target.files && event.target.files[0];
       if (!file) return;
@@ -1775,23 +1798,34 @@
       reader.onload = e => {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (!Array.isArray(parsed.transactions)) throw new Error('Invalid');
+          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.transactions)) {
+            throw new Error('Invalid');
+          }
+          const nextModal = Number(parsed.modalBalance);
+          if (!Number.isFinite(nextModal)) throw new Error('Invalid balance');
+
           data = {
-            modalBalance: Number(parsed.modalBalance) || 0,
-            transactions: parsed.transactions,
-            settings: { theme: data.settings.theme, fingerprint: data.settings.fingerprint }
+            modalBalance: nextModal,
+            transactions: sanitizeImportedTransactions(parsed.transactions),
+            settings: Object.assign({}, data.settings, {
+              theme: data.settings.theme,
+              fingerprint: data.settings.fingerprint
+            })
           };
           saveData();
           if (parsed.extras && typeof parsed.extras === 'object') {
             if (Array.isArray(parsed.extras.katalog)) saveKatalog(parsed.extras.katalog);
             if (Array.isArray(parsed.extras.belanja)) localStorage.setItem(BELANJA_KEY, JSON.stringify(parsed.extras.belanja));
             if (Array.isArray(parsed.extras.presets)) saveExpPresets(parsed.extras.presets);
-            if (parsed.extras.freq && typeof parsed.extras.freq === 'object') localStorage.setItem(FREQ_KEY, JSON.stringify(parsed.extras.freq));
+            if (parsed.extras.freq && typeof parsed.extras.freq === 'object') {
+              localStorage.setItem(FREQ_KEY, JSON.stringify(parsed.extras.freq));
+            }
           }
           applyTheme();
           renderHome();
           updateBelanjaHomeCard();
           renderHistory();
+          historyDirty = false;
           renderWallet();
           renderMe();
           closeModal('backupModal');
@@ -1808,7 +1842,7 @@
       closeModal('backupModal');
       askConfirm(
         'Reset Semua Data?',
-        'Saldo modal dan seluruh riwayat akan dihapus.',
+        'Saldo modal dan seluruh riwayat akan dihapus (katalog & daftar belanja tetap aman).',
         () => {
           data = cloneDefaultData();
           saveData();
@@ -1902,7 +1936,8 @@
         return;
       }
       const list = getExpPresets();
-      if (!list.includes(val)) {
+      const exists = list.some(x => String(x).toLowerCase() === val.toLowerCase());
+      if (!exists) {
         list.push(val);
         saveExpPresets(list);
         showToast('Preset tersimpan: ' + val, 'success');
@@ -2011,8 +2046,11 @@
       const a = document.createElement('a');
       a.href = url;
       a.download = filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
       showPopup(browserMsg, 'success', okTitle);
     }
 
@@ -2478,13 +2516,15 @@
 
     (async () => {
       if (!data.settings.fingerprint) return;
+      const hasBridge = !!(window.AndroidBiometric && typeof window.AndroidBiometric.authenticate === 'function');
+      if (!hasBridge) return;
       const avail = await isBiometricAvailable();
       if (!avail) {
         showPopup('Sensor sidik jari tidak tersedia atau belum disetel di HP ini. Kunci dilewati sementara.', 'error', 'Info Keamanan');
         return;
       }
       document.getElementById('lockScreen').classList.add('show');
-      setTimeout(unlockWithFingerprint, 300);
+      unlockWithFingerprint();
     })();
   </script>
 </body>
