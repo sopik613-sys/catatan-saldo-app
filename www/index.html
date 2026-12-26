@@ -2341,10 +2341,10 @@
             if (!name || price < 0) return;
             const idx = cur.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
             if (idx >= 0) {
-              cur[idx].price = price;
+              cur[idx].price = price; cur[idx].unit = unit;
               updated++;
             } else {
-              cur.unshift({ id: 'kat_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5), name, price });
+              cur.unshift({ id: 'kat_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5), name, price, unit });
               added++;
             }
           });
