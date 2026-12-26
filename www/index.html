@@ -290,8 +290,12 @@
       padding: 4px 12px;
       margin-bottom: 12px;
     }
-    .history-group-card .act-row {
-      padding: 9px 0;
+    .history-group-card .act-row,
+    .history-group-card .act-row.card-item {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 10px 0;
       border-bottom: 1px solid var(--border);
       gap: 9px;
     }
@@ -1266,6 +1270,10 @@
       saveData();
       closeModal('trxModal');
       renderHome();
+      if (document.getElementById('page-history')?.classList.contains('active')) {
+        renderHistory();
+        historyDirty = false;
+      }
       trxSaving = false;
       showToast('Transfer berhasil disimpan', 'success');
     }
@@ -1296,6 +1304,10 @@
       saveData();
       closeModal('expModal');
       renderHome();
+      if (document.getElementById('page-history')?.classList.contains('active')) {
+        renderHistory();
+        historyDirty = false;
+      }
       showToast('Pengeluaran berhasil dicatat', 'success');
     }
 
