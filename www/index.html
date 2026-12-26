@@ -753,6 +753,13 @@
           <input type="text" id="katNameInput" placeholder="Nama barang (mis: Indomie Goreng)" style="flex:1.4;" onkeydown="if(event.key==='Enter') document.getElementById('katPriceInput').focus()" />
           <input type="text" id="katPriceInput" inputmode="numeric" placeholder="Harga/pcs" style="flex:0.9;" oninput="formatInputRibuan(this)" onkeydown="if(event.key==='Enter') addKatalogItem()" />
         </div>
+        <div class="pill-row" id="katUnitChips" style="margin-bottom:10px; gap:6px;">
+          <button type="button" class="pill kat-unit-pill active" data-unit="pcs" onclick="setKatUnit('pcs')">pcs</button>
+          <button type="button" class="pill kat-unit-pill" data-unit="slp" onclick="setKatUnit('slp')">slp</button>
+          <button type="button" class="pill kat-unit-pill" data-unit="ds" onclick="setKatUnit('ds')">ds</button>
+          <button type="button" class="pill kat-unit-pill" data-unit="pk" onclick="setKatUnit('pk')">pk</button>
+          <button type="button" class="pill kat-unit-pill" data-unit="lsn" onclick="setKatUnit('lsn')">lsn</button>
+        </div>
         <button type="button" class="btn" onclick="addKatalogItem()">+ Simpan ke Katalog</button>
       </div>
 
@@ -1863,7 +1870,8 @@
                 .map((x, i) => ({
                   id: String(x.id || ('kat_imp_' + Date.now() + '_' + i)),
                   name: String(x.name).trim().replace(/[\r\n]+/g, ' '),
-                  price: Math.max(0, parseImportPrice(x.price))
+                  price: Math.max(0, parseImportPrice(x.price)),
+                  unit: normalizeUnit(x.unit ?? x.satuan, String(x.name || ''))
                 }));
               saveKatalog(cleanKat);
             }
@@ -1874,6 +1882,8 @@
                   id: String(x.id || ('bel_imp_' + Date.now() + '_' + i)),
                   name: String(x.name).trim().replace(/[\r\n]+/g, ' '),
                   price: Math.max(0, parseImportPrice(x.price)),
+                  unit: normalizeUnit(x.unit ?? x.satuan, String(x.name || '')),
+                  unit: normalizeUnit(x.unit ?? x.satuan, String(x.name || '')),
                   qty: Math.max(1, parseInt(x.qty, 10) || 1),
                   done: !!x.done
                 }));
@@ -2253,10 +2263,10 @@
       const list = loadKatalog();
       const existIdx = list.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
       if (existIdx >= 0) {
-        list[existIdx].price = price;
+        list[existIdx].price = price; list[existIdx].unit = katUnitMode; list[existIdx].unit = katUnitMode;
         showToast('Harga diperbarui: ' + name, 'success');
       } else {
-        list.unshift({ id: 'kat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name, price });
+        list.unshift({ id: 'kat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name, price, unit: katUnitMode });
         showToast('Ditambahkan ke katalog', 'success');
       }
       saveKatalog(list);
@@ -2316,6 +2326,28 @@
       saveJsonFile(filename, jsonStr, 'Export Berhasil', 'Export Gagal', 'Katalog JSON diunduh (mode browser).');
     }
 
+    const UNIT_ALIAS = {
+      pcs: 'pcs', pc: 'pcs', biji: 'pcs', buah: 'pcs',
+      slp: 'slp', slop: 'slp',
+      ds: 'ds', dus: 'ds', dos: 'ds', kdus: 'ds',
+      pk: 'pk', pak: 'pk', pack: 'pk', renceng: 'pk',
+      lsn: 'lsn', lusin: 'lsn', lsnx: 'lsn'
+    };
+    const ALLOWED_UNITS = new Set(['pcs', 'slp', 'ds', 'pk', 'lsn']);
+    function normalizeUnit(u, name = '') {
+      const raw = String(u || '').trim().toLowerCase();
+      const mapped = UNIT_ALIAS[raw] || raw;
+      if (ALLOWED_UNITS.has(mapped)) return mapped;
+      return isRokokItem(name) ? 'slp' : 'pcs';
+    }
+    let katUnitMode = 'pcs';
+    function setKatUnit(u) {
+      katUnitMode = normalizeUnit(u, '');
+      document.querySelectorAll('#katUnitChips .kat-unit-pill').forEach(b => {
+        b.classList.toggle('active', b.dataset.unit === katUnitMode);
+      });
+    }
+
     function parseImportPrice(raw) {
       if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
       const s = String(raw ?? '').trim();
@@ -2331,17 +2363,35 @@
       reader.onload = e => {
         try {
           const parsed = JSON.parse(e.target.result);
-          const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.katalog) ? parsed.katalog : null);
+          const isBackupObj = !!(parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.extras && typeof parsed.extras === 'object');
+          const arr = Array.isArray(parsed)
+            ? parsed
+            : (Array.isArray(parsed?.items)
+              ? parsed.items
+              : (Array.isArray(parsed?.katalog)
+                ? parsed.katalog
+                : (Array.isArray(parsed?.extras?.katalog) ? parsed.extras.katalog : null)));
           if (!arr) throw new Error('Format tidak valid');
+          if (isBackupObj && arr.length === 0) {
+            showPopup('File ini adalah backup penuh, tetapi extras.katalog kosong. Data katalog tidak diubah.', 'error', 'Import Katalog');
+            return;
+          }
           const cur = loadKatalog();
           let added = 0, updated = 0;
           arr.forEach((item, i) => {
-            const name = String((item && (item.name || item.nama)) || '').trim();
-            const price = parseImportPrice(item && (item.price ?? item.harga));
+            const name = String((item && (item.name || item.nama)) || '').trim().replace(/[\r\n]+/g, ' ');
+            const rawPrice = item && (item.price ?? item.harga);
+            const hasPrice = rawPrice !== undefined && rawPrice !== null && String(rawPrice).trim() !== '';
+            const price = hasPrice ? parseImportPrice(rawPrice) : 0;
             if (!name || price < 0) return;
+            const rawUnit = item && (item.unit ?? item.satuan ?? item.uom);
+            const hasUnit = rawUnit !== undefined && rawUnit !== null && String(rawUnit).trim() !== '';
+            const unit = normalizeUnit(rawUnit, name);
             const idx = cur.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
             if (idx >= 0) {
-              cur[idx].price = price; cur[idx].unit = unit;
+              const oldPrice = Number(cur[idx].price) || 0;
+              if (price > 0 || oldPrice === 0) cur[idx].price = price;
+              cur[idx].unit = hasUnit ? unit : normalizeUnit(cur[idx].unit, name);
               updated++;
             } else {
               cur.unshift({ id: 'kat_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5), name, price, unit });
@@ -2358,7 +2408,6 @@
       reader.readAsText(file);
       event.target.value = '';
     }
-
     function deleteKatalogItem(id) {
       const list = loadKatalog();
       const target = list.find(x => x.id === id);
@@ -2422,7 +2471,7 @@
           `<div class="bel-item">` +
             `<div style="min-width:0; flex:1; cursor:pointer;" onclick="startEditKatalog('${safeId}')">` +
               `<div class="bel-text">${escapeHtml(it.name)}</div>` +
-              `<div class="bel-sub">${rupiah(it.price)} / pcs <span style="color:var(--primary-bright); font-weight:600;">• Tap untuk edit</span></div>` +
+              `<div class="bel-sub">${rupiah(it.price)} / ${escapeHtml(normalizeUnit(it.unit, it.name))} <span style="color:var(--primary-bright); font-weight:600;">• Tap untuk edit</span></div>` +
             `</div>` +
             `<button type="button" class="act-close-btn" onclick="deleteKatalogItem('${safeId}')" title="Hapus">${CLOSE_SVG}</button>` +
           `</div>`
@@ -2466,7 +2515,7 @@
           `<div class="bel-item">` +
             `<div style="min-width:0; flex:1;">` +
               `<div class="bel-text">${escapeHtml(it.name)}</div>` +
-              `<div class="bel-sub">${rupiah(it.price)} / pcs${freq ? ' • <b style="color:var(--primary-bright);">' + freq + 'x dibeli</b>' : ''}</div>` +
+              `<div class="bel-sub">${rupiah(it.price)} / ${escapeHtml(normalizeUnit(it.unit, it.name))}${freq ? ' • <b style="color:var(--primary-bright);">' + freq + 'x dibeli</b>' : ''}</div>` +
             `</div>` +
             `<div style="display:flex; align-items:center; gap:6px;">` +
               `<input type="number" id="pickQty_${safeId}" min="1" value="1" oninput="if(this.value!==''&&Number(this.value)<1)this.value=1" style="width:58px; padding:7px 8px; text-align:center; font-size:13px;" />` +
@@ -2489,7 +2538,7 @@
         list[existIdx].qty = (Number(list[existIdx].qty) || 1) + qty;
         list[existIdx].price = it.price;
       } else {
-        list.unshift({ id: 'bel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: it.name, price: it.price, qty, done: false });
+        list.unshift({ id: 'bel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: it.name, price: it.price, unit: normalizeUnit(it.unit, it.name), qty, done: false });
       }
       bumpBelanjaFreq(it.name);
       saveBelanja(list);
@@ -2574,19 +2623,40 @@
       );
     }
 
+    function isMinumanItem(name) {
+      const s = String(name || '').toLowerCase();
+      return /kopi|susu|teh|adem sari|air|mineral|jus|soda|sirup|botol|sachet|kaleng|kapal api/.test(s);
+    }
+
+    function isMinumanItem(name) {
+      const s = String(name || '').toLowerCase();
+      return /kopi|susu|teh|adem sari|air|mineral|jus|soda|sirup|botol|sachet|kaleng|kapal api/.test(s);
+    }
+
     async function copyBelanjaList() {
       const pending = loadBelanja().filter(x => !x.done);
       if (!pending.length) {
         showToast('Tidak ada daftar belanja', 'error');
         return;
       }
+      const rokok = [], minuman = [], lainnya = [];
       let total = 0;
-      const lines = ['*DAFTAR BELANJA*', '─────────────────'];
-      pending.forEach((x, i) => {
-        const sub = (Number(x.price) || 0) * (Number(x.qty) || 1);
-        total += sub;
-        const cleanName = String(x.name || '').replace(/[\r\n]+/g, ' ').trim(); lines.push((i + 1) + '. ' + cleanName + ' (' + x.qty + 'x @' + rupiah(x.price) + ') = ' + rupiah(sub));
+      pending.forEach(x => {
+        const qty = Math.max(1, Number(x.qty) || 1);
+        const price = Number(x.price) || 0;
+        total += price * qty;
+        const cleanName = String(x.name || '').replace(/[\r\n]+/g, ' ').trim();
+        const unit = normalizeUnit(x.unit ?? x.satuan, cleanName);
+        const line = '• ' + cleanName + ' (' + qty + ' ' + unit + ')';
+        if (isRokokItem(cleanName)) rokok.push(line);
+        else if (isMinumanItem(cleanName)) minuman.push(line);
+        else lainnya.push(line);
       });
+      const lines = ['*DAFTAR BELANJA*', '─────────────────'];
+      if (rokok.length) lines.push('*Rokok*', ...rokok, '');
+      if (minuman.length) lines.push('*Minuman & Susu*', ...minuman, '');
+      if (lainnya.length) lines.push('*Lainnya*', ...lainnya, '');
+      if (lines[lines.length - 1] === '') lines.pop();
       lines.push('─────────────────', '*ESTIMASI TOTAL: ' + rupiah(total) + '*', '_Catatan Saldo • Abdroxzi_');
       const text = lines.join('\n');
       try {
@@ -2596,7 +2666,6 @@
         showPopup(text, 'success', 'Daftar Belanja');
       }
     }
-
     // --- Init ---
     applyTheme();
     renderHome();
