@@ -1883,7 +1883,6 @@
                   name: String(x.name).trim().replace(/[\r\n]+/g, ' '),
                   price: Math.max(0, parseImportPrice(x.price)),
                   unit: normalizeUnit(x.unit ?? x.satuan, String(x.name || '')),
-                  unit: normalizeUnit(x.unit ?? x.satuan, String(x.name || '')),
                   qty: Math.max(1, parseInt(x.qty, 10) || 1),
                   done: !!x.done
                 }));
@@ -2263,7 +2262,7 @@
       const list = loadKatalog();
       const existIdx = list.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
       if (existIdx >= 0) {
-        list[existIdx].price = price; list[existIdx].unit = katUnitMode; list[existIdx].unit = katUnitMode;
+        list[existIdx].price = price; list[existIdx].unit = katUnitMode;
         showToast('Harga diperbarui: ' + name, 'success');
       } else {
         list.unshift({ id: 'kat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name, price, unit: katUnitMode });
@@ -2309,6 +2308,7 @@
       }
       list[idx].name = newName;
       list[idx].price = newPrice;
+      list[idx].unit = normalizeUnit(list[idx].unit, newName);
       saveKatalog(list);
       editingKatId = null;
       renderKatalogList();
@@ -2569,7 +2569,7 @@
               `<div class="bel-check"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>` +
               `<div style="min-width:0; flex:1;">` +
                 `<div class="bel-text">${escapeHtml(item.name)}</div>` +
-                `<div class="bel-sub">${item.qty}x @${rupiah(item.price)} = <b>${rupiah(sub)}</b></div>` +
+                `<div class="bel-sub">${item.qty} ${escapeHtml(normalizeUnit(item.unit, item.name))} • Est. <b>${rupiah(sub)}</b></div>` +
               `</div>` +
             `</div>` +
             `<button type="button" class="act-close-btn" onclick="deleteBelanjaItem('${safeId}')" title="Hapus">${CLOSE_SVG}</button>` +
@@ -2621,11 +2621,6 @@
           showToast('Item selesai dibersihkan', 'success');
         }
       );
-    }
-
-    function isMinumanItem(name) {
-      const s = String(name || '').toLowerCase();
-      return /kopi|susu|teh|adem sari|air|mineral|jus|soda|sirup|botol|sachet|kaleng|kapal api/.test(s);
     }
 
     function isMinumanItem(name) {
