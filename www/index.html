@@ -1611,7 +1611,7 @@
           lines.push('*Transfer*');
           trxList.forEach(t => {
             const fee = t.adminFee ? ' (+' + rupiah(t.adminFee) + ')' : '';
-            lines.push('• ' + fmtJam(t.ts) + ' ' + (t.note || 'Transfer') + ' ' + rupiah(t.nominal) + fee);
+            const note = String(t.note || 'Transfer').replace(/[\r\n]+/g, ' ').trim(); lines.push('• ' + fmtJam(t.ts) + ' ' + note + ' ' + rupiah(t.nominal) + fee);
           });
           lines.push('');
         }
@@ -1619,7 +1619,7 @@
         if (expList.length) {
           lines.push('*Pengeluaran*');
           expList.forEach(t => {
-            lines.push('• ' + fmtJam(t.ts) + ' ' + (t.title || 'Pengeluaran') + ' -' + rupiah(t.nominal));
+            const title = String(t.title || 'Pengeluaran').replace(/[\r\n]+/g, ' ').trim(); lines.push('• ' + fmtJam(t.ts) + ' ' + title + ' -' + rupiah(t.nominal));
           });
           lines.push('');
         }
