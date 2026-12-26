@@ -1238,7 +1238,10 @@
         `<div class="preview-row" style="border-top:1px dashed var(--border-strong); margin-top:4px; padding-top:6px;"><span>Total Bayar Pembeli</span><strong style="font-size:15px;">${rupiah(nom + costFee + adm)}</strong></div>`;
     }
 
+    let trxSaving = false;
+
     function saveTransaction() {
+      if (trxSaving) return;
       const nom = parseRibuan(document.getElementById('trxNominal').value);
       if (!nom) {
         showToast('Nominal transfer wajib diisi', 'error');
@@ -1249,6 +1252,7 @@
         showToast('Saldo modal tidak cukup', 'error');
         return;
       }
+      trxSaving = true;
       data.modalBalance = (Number(data.modalBalance) || 0) - totalCut;
       data.transactions.unshift({
         id: 'trx_' + Date.now(),
@@ -1262,6 +1266,7 @@
       saveData();
       closeModal('trxModal');
       renderHome();
+      trxSaving = false;
       showToast('Transfer berhasil disimpan', 'success');
     }
 
@@ -1295,7 +1300,10 @@
     }
 
     // --- Hapus & Konfirmasi ---
+    let deletingTrxId = null;
+
     function deleteTrx(id) {
+      if (deletingTrxId) return;
       const target = data.transactions.find(t => t.id === id);
       if (!target) return;
       if (getBizDateKey(target.ts) !== getBizDateKey()) {
@@ -1306,8 +1314,10 @@
         'Hapus Transaksi?',
         'Saldo modal akan disesuaikan otomatis jika ini transfer.',
         () => {
-          const idx = data.transactions.findIndex(t => t.id === id);
-          if (idx === -1) return;
+          deletingTrxId = id;
+          try {
+            const idx = data.transactions.findIndex(t => t.id === id);
+            if (idx === -1) return;
           const item = data.transactions[idx];
           if (item.type === 'trx') {
             data.modalBalance = (Number(data.modalBalance) || 0) + (Number(item.nominal) || 0) + (Number(item.costFee) || 0);
@@ -1318,7 +1328,10 @@
           renderHistory();
           historyDirty = false;
           renderWallet();
-          showToast('Transaksi berhasil dihapus', 'success');
+            showToast('Transaksi berhasil dihapus', 'success');
+          } finally {
+            deletingTrxId = null;
+          }
         }
       );
     }
@@ -1832,11 +1845,44 @@
           };
           saveData();
           if (parsed.extras && typeof parsed.extras === 'object') {
-            if (Array.isArray(parsed.extras.katalog)) saveKatalog(parsed.extras.katalog);
-            if (Array.isArray(parsed.extras.belanja)) localStorage.setItem(BELANJA_KEY, JSON.stringify(parsed.extras.belanja));
-            if (Array.isArray(parsed.extras.presets)) saveExpPresets(parsed.extras.presets);
-            if (parsed.extras.freq && typeof parsed.extras.freq === 'object') {
-              localStorage.setItem(FREQ_KEY, JSON.stringify(parsed.extras.freq));
+            if (Array.isArray(parsed.extras.katalog)) {
+              const cleanKat = parsed.extras.katalog
+                .filter(x => x && typeof x === 'object' && String(x.name || '').trim())
+                .map((x, i) => ({
+                  id: String(x.id || ('kat_imp_' + Date.now() + '_' + i)),
+                  name: String(x.name).trim().replace(/[\r\n]+/g, ' '),
+                  price: Math.max(0, parseImportPrice(x.price))
+                }));
+              saveKatalog(cleanKat);
+            }
+            if (Array.isArray(parsed.extras.belanja)) {
+              const cleanBel = parsed.extras.belanja
+                .filter(x => x && typeof x === 'object' && String(x.name || '').trim())
+                .map((x, i) => ({
+                  id: String(x.id || ('bel_imp_' + Date.now() + '_' + i)),
+                  name: String(x.name).trim().replace(/[\r\n]+/g, ' '),
+                  price: Math.max(0, parseImportPrice(x.price)),
+                  qty: Math.max(1, parseInt(x.qty, 10) || 1),
+                  done: !!x.done
+                }));
+              localStorage.setItem(BELANJA_KEY, JSON.stringify(cleanBel));
+            }
+            if (Array.isArray(parsed.extras.presets)) {
+              const cleanPresets = [...new Set(
+                parsed.extras.presets
+                  .map(x => String(x || '').trim().replace(/[\r\n]+/g, ' '))
+                  .filter(Boolean)
+              )];
+              saveExpPresets(cleanPresets);
+            }
+            if (parsed.extras.freq && typeof parsed.extras.freq === 'object' && !Array.isArray(parsed.extras.freq)) {
+              const cleanFreq = {};
+              Object.entries(parsed.extras.freq).forEach(([k, v]) => {
+                const key = String(k || '').trim().toLowerCase();
+                const num = Number(v);
+                if (key && Number.isFinite(num) && num > 0) cleanFreq[key] = Math.floor(num);
+              });
+              localStorage.setItem(FREQ_KEY, JSON.stringify(cleanFreq));
             }
           }
           applyTheme();
@@ -2527,7 +2573,7 @@
       pending.forEach((x, i) => {
         const sub = (Number(x.price) || 0) * (Number(x.qty) || 1);
         total += sub;
-        lines.push((i + 1) + '. ' + x.name + ' (' + x.qty + 'x @' + rupiah(x.price) + ') = ' + rupiah(sub));
+        const cleanName = String(x.name || '').replace(/[\r\n]+/g, ' ').trim(); lines.push((i + 1) + '. ' + cleanName + ' (' + x.qty + 'x @' + rupiah(x.price) + ') = ' + rupiah(sub));
       });
       lines.push('─────────────────', '*ESTIMASI TOTAL: ' + rupiah(total) + '*', '_Catatan Saldo • Abdroxzi_');
       const text = lines.join('\n');
