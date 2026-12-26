@@ -1517,12 +1517,14 @@
       }
 
       const rows = [...map.values()].sort((a, b) => b.key.localeCompare(a.key));
-      let runningModal = Number(data.modalBalance) || 0;
+      let runningModal = Number.isFinite(Number(data.modalBalance)) ? Number(data.modalBalance) : 0;
 
       el.innerHTML = rows.map(r => {
-        const modalAkhir = runningModal;
-        const modalAwal = modalAkhir + r.modalCut - r.adj;
-        runningModal = modalAwal;
+        const modalAkhir = Number.isFinite(runningModal) ? runningModal : 0;
+        const cut = Number.isFinite(r.modalCut) ? r.modalCut : 0;
+        const adj = Number.isFinite(r.adj) ? r.adj : 0;
+        const modalAwal = modalAkhir + cut - adj;
+        runningModal = Number.isFinite(modalAwal) ? modalAwal : 0;
         const isLive = r.key === todayKey;
         const netChange = r.adj - r.modalCut;
         const sign = netChange > 0 ? '+' : (netChange < 0 ? '-' : '');
@@ -1714,7 +1716,11 @@
         showPopup('Sensor sidik jari tidak tersedia atau belum didaftarkan di HP ini.', 'error', 'Info Keamanan');
         return;
       }
-      window.AndroidBiometric.authenticate('register');
+      try {
+        window.AndroidBiometric.authenticate('register');
+      } catch {
+        showPopup('Gagal membuka dialog sidik jari.', 'error', 'Info Keamanan');
+      }
     }
 
     async function testFingerprint() {
@@ -1728,7 +1734,11 @@
         showPopup('Bridge ADA, tapi Android melaporkan sensor belum tersedia / belum terdaftar.', 'error', 'Diagnostik FP');
         return;
       }
-      window.AndroidBiometric.authenticate('test');
+      try {
+        window.AndroidBiometric.authenticate('test');
+      } catch {
+        showPopup('Gagal menjalankan tes sidik jari.', 'error', 'Diagnostik FP');
+      }
     }
 
     async function unlockWithFingerprint() {
@@ -1777,18 +1787,26 @@
 
     function sanitizeImportedTransactions(arr) {
       const allowedTypes = new Set(['trx', 'exp', 'adjust']);
+      const seenIds = new Set();
       return arr
         .filter(item => item && typeof item === 'object' && allowedTypes.has(item.type))
-        .map((item, i) => ({
-          id: String(item.id || ('imp_' + Date.now() + '_' + i)),
-          type: item.type,
-          title: item.type === 'exp' ? String(item.title || 'Pengeluaran') : undefined,
-          nominal: Number.isFinite(Number(item.nominal)) ? Number(item.nominal) : 0,
-          costFee: item.type === 'trx' && Number.isFinite(Number(item.costFee)) ? Number(item.costFee) : 0,
-          adminFee: item.type === 'trx' && Number.isFinite(Number(item.adminFee)) ? Number(item.adminFee) : 0,
-          note: String(item.note || ''),
-          ts: Number.isFinite(Number(item.ts)) ? Number(item.ts) : Date.now()
-        }));
+        .map((item, i) => {
+          let id = String(item.id || ('imp_' + Date.now() + '_' + i));
+          while (seenIds.has(id)) {
+            id = id + '_' + Math.random().toString(36).slice(2, 6);
+          }
+          seenIds.add(id);
+          return {
+            id,
+            type: item.type,
+            title: item.type === 'exp' ? String(item.title || 'Pengeluaran') : undefined,
+            nominal: Number.isFinite(Number(item.nominal)) ? Number(item.nominal) : 0,
+            costFee: item.type === 'trx' && Number.isFinite(Number(item.costFee)) ? Number(item.costFee) : 0,
+            adminFee: item.type === 'trx' && Number.isFinite(Number(item.adminFee)) ? Number(item.adminFee) : 0,
+            note: String(item.note || ''),
+            ts: Number.isFinite(Number(item.ts)) ? Number(item.ts) : Date.now()
+          };
+        });
     }
 
     function importBackup(event) {
@@ -1848,7 +1866,9 @@
           saveData();
           applyTheme();
           renderHome();
+          updateBelanjaHomeCard();
           renderHistory();
+          historyDirty = false;
           renderWallet();
           renderMe();
           showToast('Semua data berhasil direset', 'success');
@@ -2033,25 +2053,34 @@
 
     function saveJsonFile(filename, jsonStr, okTitle, errTitle, browserMsg) {
       if (window.AndroidFile && typeof window.AndroidFile.saveJson === 'function') {
-        const res = String(window.AndroidFile.saveJson(filename, jsonStr) || '');
-        if (res.startsWith('OK:')) {
-          showPopup('File tersimpan di:\n' + res.slice(3), 'success', okTitle);
-        } else {
-          showPopup('Gagal menyimpan file: ' + res.replace(/^ERR:/, ''), 'error', errTitle);
+        try {
+          const res = String(window.AndroidFile.saveJson(filename, jsonStr) || '');
+          if (res.startsWith('OK:')) {
+            showPopup('File tersimpan di:\n' + res.slice(3), 'success', okTitle);
+          } else {
+            showPopup('Gagal menyimpan file: ' + res.replace(/^ERR:/, ''), 'error', errTitle);
+          }
+        } catch (err) {
+          showPopup('Gagal menyimpan file: ' + (err && err.message ? err.message : 'Bridge error'), 'error', errTitle);
         }
         return;
       }
-      const blob = new Blob([jsonStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showPopup(browserMsg, 'success', okTitle);
+      try {
+        if (!document.body) throw new Error('DOM belum siap');
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showPopup(browserMsg, 'success', okTitle);
+      } catch (err) {
+        showPopup('Gagal menyimpan file: ' + (err && err.message ? err.message : 'Error browser'), 'error', errTitle);
+      }
     }
 
     function normalizeListWithIds(list, prefix, storageSaver) {
@@ -2203,6 +2232,11 @@
       const newPrice = parseRibuan(priceEl ? priceEl.value : 0);
       if (!newName) {
         showToast('Nama barang tidak boleh kosong', 'error');
+        return;
+      }
+      const dupIdx = list.findIndex((x, i) => i !== idx && String(x.name || '').toLowerCase() === newName.toLowerCase());
+      if (dupIdx !== -1) {
+        showToast('Nama barang sudah ada di katalog', 'error');
         return;
       }
       list[idx].name = newName;
