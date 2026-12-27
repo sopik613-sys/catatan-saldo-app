@@ -1665,6 +1665,13 @@
       }
     });
 
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        const menu = document.getElementById('expPickMenu');
+        if (menu) menu.classList.remove('open');
+      }
+    });
+
     // --- Tema & Pengaturan ---
     function applyTheme() {
       document.documentElement.setAttribute('data-theme', data.settings.theme === 'light' ? 'light' : 'dark');
@@ -1723,7 +1730,7 @@
       }
     };
 
-    async function isBiometricAvailable() {
+    function isBiometricAvailable() {
       if (window.AndroidBiometric && typeof window.AndroidBiometric.isAvailable === 'function') {
         try { return !!window.AndroidBiometric.isAvailable(); } catch { return false; }
       }
@@ -1742,7 +1749,7 @@
         showPopup('Fitur sidik jari hanya berjalan di dalam APK Android.', 'error', 'Info Keamanan');
         return;
       }
-      const avail = await isBiometricAvailable();
+      const avail = isBiometricAvailable();
       if (!avail) {
         showPopup('Sensor sidik jari tidak tersedia atau belum didaftarkan di HP ini.', 'error', 'Info Keamanan');
         return;
@@ -1760,7 +1767,7 @@
         showPopup('Bridge AndroidBiometric BELUM ADA di APK ini. Pastikan build dari Actions sukses & APK terbaru sudah di-install.', 'error', 'Diagnostik FP');
         return;
       }
-      const avail = await isBiometricAvailable();
+      const avail = isBiometricAvailable();
       if (!avail) {
         showPopup('Bridge ADA, tapi Android melaporkan sensor belum tersedia / belum terdaftar.', 'error', 'Diagnostik FP');
         return;
@@ -1780,6 +1787,7 @@
         bioUnlockInFlight = true;
         try {
           window.AndroidBiometric.authenticate('unlock');
+          setTimeout(() => { bioUnlockInFlight = false; }, 15000);
         } catch {
           bioUnlockInFlight = false;
           if (errEl) errEl.textContent = 'Gagal membuka dialog sidik jari.';
@@ -1983,14 +1991,6 @@
         if (window.AndroidCache && typeof window.AndroidCache.clearCache === 'function') {
           window.AndroidCache.clearCache();
         }
-        if ('caches' in window) {
-          const keys = await caches.keys();
-          await Promise.all(keys.map(k => caches.delete(k)));
-        }
-        if ('serviceWorker' in navigator) {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map(r => r.unregister()));
-        }
       } catch {}
       await new Promise(r => setTimeout(r, 900));
       if (icon) icon.classList.remove('ico-spin');
@@ -2163,12 +2163,12 @@
     // --- Katalog Harga & Daftar Belanja ---
     const ROKOK_KEYWORDS = [
       'mahayana', 'selera', 'jenaka', 'kuasa', 'win click', 'win kretek',
-      'evo ', 'trivo', 'madumoro', '76 ', 'evolution', 'esse ', 'aroma ',
-      'neslite', 'samsu', 'super 12', 'gajah baru', 'surya ', 'gudang garam',
+      'evo', 'trivo', 'madumoro', '76', 'evolution', 'esse', 'aroma',
+      'neslite', 'samsu', 'super 12', 'gajah baru', 'surya', 'gudang garam',
       'marlboro', 'barboro', 'coklat extra', 'coklat elite', 'djarum',
-      'black matcha', 'jazzy', 'jezy', 'jarum ', 'camel ', 'juara ',
+      'black matcha', 'jazzy', 'jezy', 'jarum', 'camel', 'juara',
       'envio', 'magnum', 'jinggo', 'arja', 'dunhill', 'class mild',
-      'sampoerna', 'twist ', 'ziga', 'country', 'lucky strike', 'gp x',
+      'sampoerna', 'twist', 'ziga', 'country', 'lucky strike', 'gp x',
       'rokok', 'mild', 'kretek', 'filter'
     ];
 
@@ -2383,7 +2383,7 @@
             const rawPrice = item && (item.price ?? item.harga);
             const hasPrice = rawPrice !== undefined && rawPrice !== null && String(rawPrice).trim() !== '';
             const price = hasPrice ? parseImportPrice(rawPrice) : 0;
-            if (!name || price < 0) return;
+            if (!name || !Number.isFinite(price) || price < 0 || (hasPrice && price === 0 && !/^0([.,]0+)?$/.test(String(rawPrice).trim()))) return;
             const rawUnit = item && (item.unit ?? item.satuan ?? item.uom);
             const hasUnit = rawUnit !== undefined && rawUnit !== null && String(rawUnit).trim() !== '';
             const unit = normalizeUnit(rawUnit, name);
@@ -2719,7 +2719,7 @@
       if (!data.settings.fingerprint) return;
       const hasBridge = !!(window.AndroidBiometric && typeof window.AndroidBiometric.authenticate === 'function');
       if (!hasBridge) return;
-      const avail = await isBiometricAvailable();
+      const avail = isBiometricAvailable();
       if (!avail) {
         showPopup('Sensor sidik jari tidak tersedia atau belum disetel di HP ini. Kunci dilewati sementara.', 'error', 'Info Keamanan');
         return;
