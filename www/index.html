@@ -1648,7 +1648,6 @@
         }
 
         if (expList.length) {
-          if (trxList.length) lines.push('');
           lines.push('*Pengeluaran*');
           expList.forEach(t => {
             const title = String(t.title || 'Pengeluaran').replace(/[\r\n]+/g, ' ').trim(); lines.push('• ' + fmtJam(t.ts) + ' ' + title + ' -' + rupiah(t.nominal));
