@@ -195,46 +195,6 @@ jobs:
           }
           JAVA
           npx cap sync android
-      - name: Configure Debug Keystore
-        env:
-          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          if [ -n "$KS_B64" ]; then
-            echo "$KS_B64" | base64 -d > android/app/debug.keystore
-            python3 - <<'INNER'
-from pathlib import Path
-import re
-
-gp = Path("android/app/build.gradle")
-gs = gp.read_text(encoding="utf-8")
-
-if "signingConfigs {" not in gs:
-    cfg = """
-    signingConfigs {
-        debug {
-            storeFile file('debug.keystore')
-            storePassword System.getenv('KS_PASS') ?: 'android'
-            keyAlias System.getenv('KEY_ALIAS') ?: 'androiddebugkey'
-            keyPassword System.getenv('KEY_PASS') ?: 'android'
-        }
-    }
-"""
-    gs = gs.replace("buildTypes {", cfg + "\n    buildTypes {", 1)
-
-if re.search(r"debug\s*\{", gs) and not re.search(r"debug\s*\{[\s\S]*?signingConfig\s+signingConfigs\.debug", gs):
-    gs = re.sub(
-        r"(debug\s*\{)",
-        r"\1\n            signingConfig signingConfigs.debug",
-        gs,
-        count=1,
-    )
-
-gp.write_text(gs, encoding="utf-8")
-INNER
-          fi
       - name: Assemble Debug APK
         run: cd android && ./gradlew assembleDebug
       - name: Prepare Release APK
