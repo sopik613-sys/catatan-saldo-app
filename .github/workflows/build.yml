@@ -206,11 +206,45 @@ jobs:
           }
           JAVA
           npx cap sync android
+        - name: Decode release keystore & bump versionCode
+          env:
+            KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+            KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+            KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+            KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          run: |
+            set -euo pipefail
+            echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/warungku-release.jks
+            keytool -list -keystore android/app/warungku-release.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+            APP_GRADLE="android/app/build.gradle"
+            sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" "$APP_GRADLE"
+            python3 - <<'EOF'
+            from pathlib import Path
+            gp = Path("android/app/build.gradle")
+            txt = gp.read_text()
+            if "signingConfigs {" not in txt:
+                txt = txt.replace(
+                    "android {\n",
+                    "android {\n    signingConfigs {\n        release {\n            storeFile file(\"warungku-release.jks\")\n            storePassword System.getenv(\"KEYSTORE_PASSWORD\")\n            keyAlias System.getenv(\"KEY_ALIAS\")\n            keyPassword System.getenv(\"KEY_PASSWORD\")\n        }\n    }\n",
+                    1,
+                )
+            if "buildTypes {" in txt and "signingConfig signingConfigs.release" not in txt:
+                txt = txt.replace(
+                    "release {\n",
+                    "release {\n                signingConfig signingConfigs.release\n",
+                    1,
+                )
+            gp.write_text(txt)
+            EOF
       - name: Assemble Debug APK
-        run: cd android && ./gradlew assembleDebug
+      env:
+        KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      run: cd android && ./gradlew assembleRelease
       - name: Prepare Release APK
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk ./warungku-debug.apk
+          cp android/app/build/outputs/apk/release/app-release.apk ./warungku-debug.apk
           echo "TAG_NAME=latest" >> "$GITHUB_ENV"
       - uses: softprops/action-gh-release@v2
         with:
