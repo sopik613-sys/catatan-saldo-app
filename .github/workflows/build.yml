@@ -24,7 +24,7 @@ jobs:
         run: |
           npm ci || npm install
           if [ ! -f "capacitor.config.json" ]; then
-            npx cap init "Catatan Saldo" "com.abdroxzi.catatansaldo" --web-dir www
+            npx cap init "WarungKu" "com.abdroxzi.warungku" --web-dir www
           fi
           if [ ! -d "android" ]; then
             npx cap add android
@@ -33,8 +33,8 @@ jobs:
           if ! grep -q "androidx.biometric:biometric" android/app/build.gradle; then
             sed -i "/dependencies {/a \    implementation 'androidx.biometric:biometric:1.1.0'" android/app/build.gradle
           fi
-          cat << 'JAVA' > android/app/src/main/java/com/abdroxzi/catatansaldo/MainActivity.java
-          package com.abdroxzi.catatansaldo;
+          cat << 'JAVA' > android/app/src/main/java/com/abdroxzi/warungku/MainActivity.java
+          package com.abdroxzi.warungku;
 
           import android.content.ContentValues;
           import android.net.Uri;
@@ -147,7 +147,7 @@ jobs:
 
                           BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
                               .setTitle("Verifikasi Sidik Jari")
-                              .setSubtitle("Catatan Saldo")
+                              .setSubtitle("WarungKu")
                               .setNegativeButtonText("Batal")
                               .build();
 
@@ -204,7 +204,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG_NAME }}
-          name: Catatan Saldo (Latest Debug APK)
-          body: "Debug APK otomatis dari workflow Catatan Saldo (Abdroxzi)."
+          name: WarungKu (Latest Debug APK)
+          body: "Debug APK otomatis dari workflow WarungKu (Abdroxzi)."
           make_latest: true
           files: catatan-saldo-v1.1-debug.apk
