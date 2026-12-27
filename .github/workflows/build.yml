@@ -53,6 +53,8 @@ jobs:
           import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
           import java.io.File;
+                  import org.json.JSONObject;
+                  import org.json.JSONObject;
           import java.util.concurrent.Executor;
 
           public class MainActivity extends BridgeActivity {
@@ -131,7 +133,7 @@ jobs:
                                   super.onAuthenticationSucceeded(result);
                                   WebView wv = getBridge().getWebView();
                                   if (wv != null) {
-                                      wv.evaluateJavascript("window.__onBiometricResult && window.__onBiometricResult(true, '" + mode + "')", null);
+                                      wv.evaluateJavascript("window.__onBiometricResult && window.__onBiometricResult(true, " + JSONObject.quote(mode) + ")", null);
                                   }
                               }
 
@@ -140,7 +142,7 @@ jobs:
                                   super.onAuthenticationError(errorCode, errString);
                                   WebView wv = getBridge().getWebView();
                                   if (wv != null) {
-                                      wv.evaluateJavascript("window.__onBiometricResult && window.__onBiometricResult(false, '" + mode + "')", null);
+                                      wv.evaluateJavascript("window.__onBiometricResult && window.__onBiometricResult(false, " + JSONObject.quote(mode) + ")", null);
                                   }
                               }
                           });
@@ -199,7 +201,7 @@ jobs:
         run: cd android && ./gradlew assembleDebug
       - name: Prepare Release APK
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk ./catatan-saldo-v1.1-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk ./warungku-debug.apk
           echo "TAG_NAME=latest" >> "$GITHUB_ENV"
       - uses: softprops/action-gh-release@v2
         with:
@@ -207,4 +209,4 @@ jobs:
           name: WarungKu (Latest Debug APK)
           body: "Debug APK otomatis dari workflow WarungKu (Abdroxzi)."
           make_latest: true
-          files: catatan-saldo-v1.1-debug.apk
+          files: warungku-debug.apk
