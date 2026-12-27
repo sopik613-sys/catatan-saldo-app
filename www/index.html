@@ -479,7 +479,7 @@
       color: var(--text); font-size: 13px; font-weight: 500; border-radius: 8px;
       cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .exp-pick-item:hover, .exp-pick-item:active { background: var(--danger-soft); color: var(--danger); }
+    .exp-pick-item:hover, .exp-pick-item:active { background: var(--primary-soft); color: var(--primary-bright); }
     .exp-pick-del {
       flex: 0 0 auto; width: 26px; height: 26px; border: none; background: transparent;
       color: var(--muted); font-size: 15px; border-radius: 6px; cursor: pointer;
@@ -1115,6 +1115,15 @@
       return Number(item.adminFee) || 0;
     }
 
+    function formatJam(ts) {
+      const d = new Date(ts || Date.now());
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+
+    function isShiftLocked(ts) {
+      return getBizDateKey(ts) !== getBizDateKey();
+    }
+
     function showToast(msg, type = 'success') {
       const t = document.getElementById('appToast');
       if (!t) return;
@@ -1135,8 +1144,14 @@
       openModal('statusModal');
     }
 
-    function openModal(id) { document.getElementById(id).classList.add('show'); }
-    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('show');
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('show');
+    }
 
     function syncSaldoLabels() {
       const formatted = rupiah(data.modalBalance);
@@ -1330,7 +1345,7 @@
       if (deletingTrxId) return;
       const target = data.transactions.find(t => t.id === id);
       if (!target) return;
-      if (getBizDateKey(target.ts) !== getBizDateKey()) {
+      if (isShiftLocked(target.ts)) {
         showToast('Shift sudah lewat, transaksi terkunci', 'error');
         return;
       }
@@ -1416,12 +1431,8 @@
     }
 
     function renderActivityRow(item, withActions = false) {
-      const d = new Date(item.ts || Date.now());
-      const shortDate =
-        String(d.getHours()).padStart(2, '0') + ':' +
-        String(d.getMinutes()).padStart(2, '0');
-
-      const isLocked = getBizDateKey(item.ts) !== getBizDateKey();
+      const shortDate = formatJam(item.ts);
+      const isLocked = isShiftLocked(item.ts);
       const actionBtn = withActions
         ? (isLocked
             ? `<div class="act-lock-badge" title="Shift sudah lewat (terkunci)">${LOCK_SVG}</div>`
@@ -1613,10 +1624,7 @@
         });
         const akhir = Number.isFinite(Number(modalEnd)) ? Number(modalEnd) : (Number(data.modalBalance) || 0);
         const awal = akhir + modalCut - adjSum;
-        const fmtJam = ts => {
-          const d = new Date(ts || Date.now());
-          return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-        };
+        const fmtJam = formatJam;
         const line = '─────────────────';
 
         const lines = [
