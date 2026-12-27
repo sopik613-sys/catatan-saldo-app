@@ -1223,8 +1223,14 @@
     }
 
     function onNominalInput() {
+      const nom = parseRibuan(document.getElementById('trxNominal').value);
+      if (!nom) {
+        adminManual = false;
+        document.getElementById('trxAdmin').value = '';
+        updateTrxPreview();
+        return;
+      }
       if (!adminManual) {
-        const nom = parseRibuan(document.getElementById('trxNominal').value);
         const admEl = document.getElementById('trxAdmin');
         const autoAdm = autoCalcAdmin(nom);
         admEl.value = autoAdm ? autoAdm.toLocaleString('id-ID') : '';
