@@ -1645,15 +1645,14 @@
             const fee = t.adminFee ? ' (+' + rupiah(t.adminFee) + ')' : '';
             const note = String(t.note || 'Transfer').replace(/[\r\n]+/g, ' ').trim(); lines.push('• ' + fmtJam(t.ts) + ' ' + note + ' ' + rupiah(t.nominal) + fee);
           });
-          lines.push('');
         }
 
         if (expList.length) {
+          if (trxList.length) lines.push('');
           lines.push('*Pengeluaran*');
           expList.forEach(t => {
             const title = String(t.title || 'Pengeluaran').replace(/[\r\n]+/g, ' ').trim(); lines.push('• ' + fmtJam(t.ts) + ' ' + title + ' -' + rupiah(t.nominal));
           });
-          lines.push('');
         }
 
         lines.push(line, '_Catatan Saldo • Abdroxzi_');
@@ -1751,7 +1750,7 @@
       return false;
     }
 
-    async function toggleFingerprint() {
+    function toggleFingerprint() {
       if (data.settings.fingerprint) {
         data.settings.fingerprint = false;
         saveData();
@@ -1775,7 +1774,7 @@
       }
     }
 
-    async function testFingerprint() {
+    function testFingerprint() {
       const hasBridge = !!(window.AndroidBiometric && typeof window.AndroidBiometric.authenticate === 'function');
       if (!hasBridge) {
         showPopup('Bridge AndroidBiometric BELUM ADA di APK ini. Pastikan build dari Actions sukses & APK terbaru sudah di-install.', 'error', 'Diagnostik FP');
@@ -1793,7 +1792,7 @@
       }
     }
 
-    async function unlockWithFingerprint() {
+    function unlockWithFingerprint() {
       const errEl = document.getElementById('lockError');
       if (errEl) errEl.textContent = '';
       if (window.AndroidBiometric && typeof window.AndroidBiometric.authenticate === 'function') {
