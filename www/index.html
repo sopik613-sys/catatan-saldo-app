@@ -7,44 +7,44 @@
   <style>
     :root {
       --font-main: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --bg: #070d18;
-      --surface: #0f172a;
-      --surface-2: #162238;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: rgba(148, 163, 184, 0.12);
-      --border-strong: rgba(148, 163, 184, 0.22);
-      --primary: #14b8a6;
-      --primary-bright: #2dd4bf;
-      --primary-soft: rgba(20, 184, 166, 0.13);
-      --primary-border: rgba(45, 212, 191, 0.38);
+      --bg: #14070c;
+      --surface: #220d16;
+      --surface-2: #2f131f;
+      --text: #fdf2f6;
+      --muted: #c29aa9;
+      --border: rgba(244, 114, 150, 0.14);
+      --border-strong: rgba(244, 114, 150, 0.26);
+      --primary: #9f1239;
+      --primary-bright: #fb7185;
+      --primary-soft: rgba(190, 18, 60, 0.2);
+      --primary-border: rgba(251, 113, 133, 0.42);
       --success: #34d399;
-      --success-soft: rgba(52, 211, 153, 0.12);
-      --danger: #fb7185;
-      --danger-soft: rgba(251, 113, 133, 0.12);
-      --danger-border: rgba(251, 113, 133, 0.35);
+      --success-soft: rgba(52, 211, 153, 0.14);
+      --danger: #fda4af;
+      --danger-soft: rgba(244, 63, 94, 0.16);
+      --danger-border: rgba(244, 63, 94, 0.38);
       --radius: 20px;
       --radius-sm: 14px;
-      --shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
     }
     [data-theme="light"] {
-      --bg: #f1f5f9;
+      --bg: #faf5f7;
       --surface: #ffffff;
-      --surface-2: #f8fafc;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: rgba(15, 23, 42, 0.08);
-      --border-strong: rgba(15, 23, 42, 0.14);
-      --primary: #0d9488;
-      --primary-bright: #0f766e;
-      --primary-soft: rgba(13, 148, 136, 0.1);
-      --primary-border: rgba(13, 148, 136, 0.32);
+      --surface-2: #f5ecef;
+      --text: #2a0d17;
+      --muted: #7a5462;
+      --border: rgba(136, 19, 55, 0.1);
+      --border-strong: rgba(136, 19, 55, 0.18);
+      --primary: #881337;
+      --primary-bright: #9f1239;
+      --primary-soft: rgba(136, 19, 55, 0.09);
+      --primary-border: rgba(136, 19, 55, 0.3);
       --success: #059669;
       --success-soft: rgba(5, 150, 105, 0.1);
-      --danger: #e11d48;
-      --danger-soft: rgba(225, 29, 72, 0.09);
-      --danger-border: rgba(225, 29, 72, 0.28);
-      --shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --danger: #be123c;
+      --danger-soft: rgba(190, 18, 60, 0.09);
+      --danger-border: rgba(190, 18, 60, 0.28);
+      --shadow: 0 4px 12px rgba(42, 13, 23, 0.07);
     }
     * {
       box-sizing: border-box;
@@ -71,8 +71,8 @@
       z-index: -1;
       pointer-events: none;
       background:
-        radial-gradient(ellipse 80% 40% at 50% -10%, rgba(20, 184, 166, 0.14), transparent 70%),
-        radial-gradient(ellipse 60% 30% at 90% 100%, rgba(56, 189, 248, 0.06), transparent 60%);
+        radial-gradient(ellipse 80% 40% at 50% -10%, rgba(190, 18, 60, 0.2), transparent 70%),
+        radial-gradient(ellipse 60% 30% at 90% 100%, rgba(136, 19, 55, 0.14), transparent 60%);
     }
     button, input, select, textarea { font-family: var(--font-main); }
     svg.ico {
@@ -108,8 +108,8 @@
       animation: livePulse 1.6s ease-in-out infinite;
     }
     @keyframes livePulse {
-      0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.7); }
-      50% { opacity: 0.75; transform: scale(1.15); box-shadow: 0 0 0 6px rgba(45, 212, 191, 0); }
+      0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 113, 133, 0.7); }
+      50% { opacity: 0.75; transform: scale(1.15); box-shadow: 0 0 0 6px rgba(251, 113, 133, 0); }
     }
     @keyframes cacheSpin {
       from { transform: rotate(0deg); }
@@ -139,16 +139,16 @@
     }
     .hero-card {
       position: relative; overflow: hidden;
-      background: linear-gradient(145deg, rgba(20, 184, 166, 0.16) 0%, var(--surface) 58%);
+      background: linear-gradient(145deg, rgba(159, 18, 57, 0.28) 0%, var(--surface) 58%);
       border: 1px solid var(--primary-border);
     }
     [data-theme="light"] .hero-card {
-      background: linear-gradient(145deg, rgba(13, 148, 136, 0.1) 0%, #ffffff 65%);
+      background: linear-gradient(145deg, rgba(136, 19, 55, 0.11) 0%, #ffffff 65%);
     }
     .hero-card::after {
       content: ""; position: absolute; top: -40px; right: -40px;
       width: 140px; height: 140px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(45, 212, 191, 0.22), transparent 70%);
+      background: radial-gradient(circle, rgba(225, 29, 72, 0.24), transparent 70%);
       pointer-events: none;
     }
     .card-title {
@@ -209,10 +209,10 @@
 
     .btn {
       width: 100%; padding: 13.5px 14px; border-radius: var(--radius-sm); border: none;
-      background: linear-gradient(135deg, #2dd4bf, #0d9488); color: #042f2e;
+      background: linear-gradient(135deg, #be123c, #881337); color: #fff1f2;
       font-size: 14px; font-weight: 800; cursor: pointer; letter-spacing: -0.1px;
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      text-decoration: none; box-shadow: 0 4px 12px rgba(20, 184, 166, 0.22); line-height: 1;
+      text-decoration: none; box-shadow: 0 4px 12px rgba(159, 18, 57, 0.34); line-height: 1;
     }
     .btn:active { opacity: 0.9; transform: scale(0.98); }
     .btn-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); box-shadow: none; }
@@ -224,7 +224,7 @@
       cursor: pointer; border: none; transition: transform 0.14s ease, opacity 0.14s ease;
     }
     .wallet-btn-row button:active { transform: scale(0.97); }
-    .btn-wallet-add { background: linear-gradient(135deg, #2dd4bf, #14b8a6); color: #042f2e; }
+    .btn-wallet-add { background: linear-gradient(135deg, #be123c, #881337); color: #fff1f2; }
     .btn-wallet-set { background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text); }
 
     .preview-box {
@@ -397,17 +397,17 @@
     .nav-pay-wrap { display: flex; justify-content: center; align-items: center; height: 100%; }
     .nav-pay-btn {
       width: 60px; height: 60px; border-radius: 50%;
-      background: linear-gradient(135deg, #2dd4bf, #0d9488); border: 4px solid var(--bg); color: #042f2e;
+      background: linear-gradient(135deg, #be123c, #881337); border: 4px solid var(--bg); color: #fff1f2;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 1px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.4px;
-      cursor: pointer; margin-top: -24px; box-shadow: 0 6px 16px rgba(20, 184, 166, 0.35);
+      cursor: pointer; margin-top: -24px; box-shadow: 0 6px 16px rgba(159, 18, 57, 0.42);
     }
     .nav-pay-btn:active { transform: scale(0.93); }
-    .nav-pay-btn svg { width: 22px; height: 22px; stroke: #042f2e; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+    .nav-pay-btn svg { width: 22px; height: 22px; stroke: #fff1f2; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block; }
     .nav-pay-btn span { line-height: 1; }
 
     .modal-bg {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72);
+      position: fixed; inset: 0; background: rgba(15, 4, 8, 0.76);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 120;
     }
     .modal-bg.show { display: flex; }
@@ -451,7 +451,7 @@
       width: 82px; height: 82px; border-radius: 26px;
       background: var(--primary-soft); border: 1.5px solid var(--primary-border);
       color: var(--primary-bright); display: flex; align-items: center; justify-content: center;
-      margin-bottom: 20px; box-shadow: 0 10px 26px rgba(20, 184, 166, 0.22);
+      margin-bottom: 20px; box-shadow: 0 10px 26px rgba(159, 18, 57, 0.32);
     }
 
     .exp-picker-wrap { position: relative; display: flex; gap: 8px; align-items: stretch; margin-bottom: 12px; }
@@ -521,7 +521,7 @@
       justify-content: center; color: transparent; background: var(--bg);
     }
     .bel-item.done .bel-check {
-      background: var(--primary); border-color: var(--primary); color: #042f2e;
+      background: var(--primary); border-color: var(--primary); color: #fff1f2;
     }
     .bel-text { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .bel-sub { font-size: 11.5px; color: var(--muted); }
