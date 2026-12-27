@@ -46,7 +46,7 @@
       --danger-border: rgba(190, 18, 60, 0.28);
       --shadow: 0 4px 12px rgba(42, 13, 23, 0.07);
     }
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
       font-family: var(--font-main);
@@ -55,8 +55,9 @@
       margin: 0; padding: 0;
       background: var(--bg); color: var(--text);
       overflow-x: hidden; width: 100%;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.15px;
+      font-size: 15px;
+      line-height: 1.45;
+      letter-spacing: -0.1px;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
       -webkit-overflow-scrolling: touch;
@@ -74,7 +75,7 @@
         radial-gradient(ellipse 80% 40% at 50% -10%, rgba(190, 18, 60, 0.2), transparent 70%),
         radial-gradient(ellipse 60% 30% at 90% 100%, rgba(136, 19, 55, 0.14), transparent 60%);
     }
-    button, input, select, textarea { font-family: var(--font-main); }
+    button, input, select, textarea { font-family: var(--font-main); font-variant-numeric: tabular-nums; }
     svg.ico {
       width: 18px; height: 18px;
       stroke: currentColor; fill: none;
@@ -165,7 +166,7 @@
       font-size: 12px; font-weight: 700; color: var(--primary-bright);
       background: none; border: none; padding: 0; cursor: pointer;
     }
-    .big-num { font-size: 34px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .big-num { font-size: 33px; font-weight: 700; letter-spacing: -0.6px; line-height: 1.15; font-variant-numeric: tabular-nums; }
     .hero-card .big-num { color: var(--primary-bright); }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
