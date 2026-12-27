@@ -28,15 +28,15 @@ jobs:
           fi
           if [ ! -d "android" ]; then
             npx cap add android
-            if [ ! -f "android/app/build.gradle" ]; then
-              echo "ERROR: android/app/build.gradle not found after cap add"
-              ls -la android android/app 2>/dev/null || true
-              exit 1
-            fi
-            if [ -f "assets/icon.png" ]; then
-              python3 -c "import PIL" 2>/dev/null || python3 -m pip install --break-system-packages --quiet pillow
-              python3 scripts/apply-warungku-icon.py
-            fi
+          fi
+          if [ ! -f "android/app/build.gradle" ]; then
+            echo "ERROR: android/app/build.gradle not found"
+            ls -la . android android/app 2>/dev/null || true
+            exit 1
+          fi
+          if [ -f "assets/icon.png" ]; then
+            python3 -c "import PIL" 2>/dev/null || python3 -m pip install --break-system-packages --quiet pillow
+            python3 scripts/apply-warungku-icon.py
           fi
           # Tambahkan library BiometricPrompt Android jika belum ada
           if ! grep -q "androidx.biometric:biometric" android/app/build.gradle; then
