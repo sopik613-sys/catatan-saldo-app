@@ -750,9 +750,10 @@
 
       <div class="card" style="padding:14px; margin-bottom:12px;">
         <div style="display:flex; gap:8px; margin-bottom:10px;">
-          <input type="text" id="katNameInput" placeholder="Nama barang (mis: Indomie Goreng)" style="flex:1.4;" onkeydown="if(event.key==='Enter') document.getElementById('katPriceInput').focus()" />
+          <div class="exp-input-inner" style="flex:1.4;"><input type="text" id="katNameInput" placeholder="Cari atau ketik nama barang..." oninput="onKatNameInput()" onkeydown="if(event.key==='Enter') document.getElementById('katPriceInput').focus()" /><button type="button" class="exp-inline-save" onclick="clearKatSearch()" title="Bersihkan" style="border-color:var(--border-strong); background:var(--surface-2); color:var(--muted);"><svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
           <input type="text" id="katPriceInput" inputmode="numeric" placeholder="Harga/pcs" style="flex:0.9;" oninput="formatInputRibuan(this)" onkeydown="if(event.key==='Enter') addKatalogItem()" />
         </div>
+        <div id="katMatchHint" style="font-size:11.5px; color:var(--muted); margin-bottom:8px; display:none;"></div>
         <div class="pill-row" id="katUnitChips" style="margin-bottom:10px; gap:6px;">
           <button type="button" class="pill kat-unit-pill active" data-unit="pcs" onclick="setKatUnit('pcs')">pcs</button>
           <button type="button" class="pill kat-unit-pill" data-unit="slp" onclick="setKatUnit('slp')">slp</button>
@@ -772,9 +773,7 @@
           <button type="button" class="pill kat-sort-pill active" data-mode="default" onclick="setKatSortMode('default')">Rokok A-Z</button>
           <button type="button" class="pill kat-sort-pill" data-mode="freq" onclick="setKatSortMode('freq')">Sering Dibeli</button>
         </div>
-        <div style="margin-bottom:10px;">
-          <input type="text" id="katSearchInput" placeholder="Cari barang untuk edit harga..." oninput="renderKatalogList()" />
-        </div>
+
         <div id="katalogListWrap"></div>
       </div>
       <input type="file" id="importKatalogFile" accept=".json" style="display:none" onchange="importKatalogJson(event)" />
@@ -2271,7 +2270,8 @@
       saveKatalog(list);
       nameEl.value = '';
       priceEl.value = '';
-      renderKatalogList();
+      editingKatId = null;
+      onKatNameInput();
       nameEl.focus();
     }
 
@@ -2426,10 +2426,55 @@
       );
     }
 
+    function clearKatSearch() {
+      const nameEl = document.getElementById('katNameInput');
+      if (nameEl) { nameEl.value = ''; nameEl.focus(); }
+      onKatNameInput();
+    }
+
+    function loadKatForEdit(id) {
+      const it = loadKatalog().find(x => x.id === id);
+      if (!it) return;
+      const nameEl = document.getElementById('katNameInput');
+      const priceEl = document.getElementById('katPriceInput');
+      if (nameEl) nameEl.value = it.name;
+      if (priceEl) priceEl.value = it.price ? Number(it.price).toLocaleString('id-ID') : '';
+      setKatUnit(it.unit || 'pcs');
+      editingKatId = id;
+      renderKatalogList();
+      if (priceEl) { priceEl.focus(); priceEl.select(); }
+    }
+
+    function onKatNameInput() {
+      const nameEl = document.getElementById('katNameInput');
+      const hint = document.getElementById('katMatchHint');
+      const q = (nameEl ? nameEl.value : '').trim().toLowerCase();
+      renderKatalogList();
+      if (!hint) return;
+      if (!q) {
+        hint.style.display = 'none';
+        hint.innerHTML = '';
+        return;
+      }
+      const matches = loadKatalog().filter(x => String(x.name || '').toLowerCase().includes(q));
+      if (!matches.length) {
+        hint.style.display = 'block';
+        hint.innerHTML = 'Barang baru — isi harga & satuan lalu klik <b>+ Simpan ke Katalog</b>.';
+        return;
+      }
+      const top = matches[0];
+      const safeId = escapeHtml(top.id);
+      hint.style.display = 'block';
+      hint.innerHTML =
+        `Ditemukan <b>${matches.length}</b> cocok • Teratas: ` +
+        `<button type="button" class="card-link" style="text-decoration:underline;" onclick="loadKatForEdit('${safeId}')">` +
+        `${escapeHtml(top.name)} (${rupiah(top.price)}/${escapeHtml(normalizeUnit(top.unit, top.name))})</button>`;
+    }
+
     function renderKatalogList() {
       const wrap = document.getElementById('katalogListWrap');
       const badge = document.getElementById('katCountBadge');
-      const searchEl = document.getElementById('katSearchInput');
+      const searchEl = document.getElementById('katNameInput');
       if (!wrap) return;
       const list = loadKatalog();
       if (badge) badge.textContent = list.length + ' barang';
