@@ -236,12 +236,12 @@ jobs:
                 )
             gp.write_text(txt)
             EOF
-      - name: Assemble Debug APK
-      env:
-        KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-        KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-      run: cd android && ./gradlew assembleRelease
+      - name: Assemble Release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: cd android && ./gradlew assembleRelease
       - name: Prepare Release APK
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk ./warungku-debug.apk
