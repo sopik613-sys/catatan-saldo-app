@@ -937,13 +937,13 @@
       </div>
       <div class="preview-box" style="margin-bottom:14px;">
         <div class="preview-row"><span>Total Transaksi</span><strong id="backupTrxCount">0 data</strong></div>
-        <div class="preview-row"><span>Lokasi Simpan</span><strong>Penyimpanan Perangkat (Download)</strong></div>
+        <div class="preview-row"><span>Lokasi Simpan</span><strong>Documents/WarungKu/Backup</strong></div>
       </div>
       <div class="settings-list" style="box-shadow:none; margin-bottom:12px;">
         <button class="setting-row" onclick="exportBackup()" style="padding:14px;">
           <div class="setting-left">
             <div class="setting-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></div>
-            <div><div class="setting-title" style="font-size:14px;">Export Data (JSON)</div><div class="setting-sub">Simpan cadangan ke folder Download</div></div>
+            <div><div class="setting-title" style="font-size:14px;">Export Data (JSON)</div><div class="setting-sub">Simpan ke Documents/WarungKu/Backup</div></div>
           </div>
         </button>
         <button class="setting-row" onclick="document.getElementById('importFile').click()" style="padding:14px;">
@@ -1834,7 +1834,7 @@
       const filename = `backup-warungku-${new Date().toISOString().slice(0, 10)}.json`;
 
       closeModal('backupModal');
-      saveJsonFile(filename, jsonStr, 'Export Berhasil', 'Export Gagal', 'Backup JSON diunduh (mode browser).');
+      saveJsonFile(filename, jsonStr, 'Export Berhasil', 'Export Gagal', 'Backup JSON diunduh (mode browser).', 'Backup');
     }
 
     function sanitizeImportedTransactions(arr) {
@@ -2130,10 +2130,14 @@
       openModal('confirmModal');
     }
 
-    function saveJsonFile(filename, jsonStr, okTitle, errTitle, browserMsg) {
-      if (window.AndroidFile && typeof window.AndroidFile.saveJson === 'function') {
+    function saveJsonFile(filename, jsonStr, okTitle, errTitle, browserMsg, target = 'Download') {
+      if (window.AndroidFile && (typeof window.AndroidFile.saveJsonToFolder === 'function' || typeof window.AndroidFile.saveJson === 'function')) {
         try {
-          const res = String(window.AndroidFile.saveJson(filename, jsonStr) || '');
+          const res = String(
+            typeof window.AndroidFile.saveJsonToFolder === 'function'
+              ? window.AndroidFile.saveJsonToFolder(target, filename, jsonStr)
+              : window.AndroidFile.saveJson(filename, jsonStr) || ''
+          );
           if (res.startsWith('OK:')) {
             showPopup('File tersimpan di:\n' + res.slice(3), 'success', okTitle);
           } else {
@@ -2336,7 +2340,7 @@
       }
       const jsonStr = JSON.stringify(list, null, 2);
       const filename = `katalog-harga-${new Date().toISOString().slice(0, 10)}.json`;
-      saveJsonFile(filename, jsonStr, 'Export Berhasil', 'Export Gagal', 'Katalog JSON diunduh (mode browser).');
+      saveJsonFile(filename, jsonStr, 'Export Berhasil', 'Export Gagal', 'Katalog JSON diunduh (mode browser).', 'Katalog');
     }
 
     const UNIT_ALIAS = {

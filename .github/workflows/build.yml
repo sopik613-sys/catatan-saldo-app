@@ -170,31 +170,57 @@ jobs:
               public class NativeFileBridge {
                   @JavascriptInterface
                   public String saveJson(String filename, String content) {
+                      return saveJsonToFolder("Download", filename, content);
+                  }
+
+                  @JavascriptInterface
+                  public String saveJsonToFolder(String target, String filename, String content) {
                       try {
                           byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+                          String folder = "Backup";
+                          boolean useDownloads = "Download".equalsIgnoreCase(target);
+                          if ("Katalog".equalsIgnoreCase(target)) folder = "Katalog";
+                          else if ("Backup".equalsIgnoreCase(target)) folder = "Backup";
+
                           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                               ContentValues values = new ContentValues();
-                              values.put(MediaStore.Downloads.DISPLAY_NAME, filename);
-                              values.put(MediaStore.Downloads.MIME_TYPE, "application/json");
-                              values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
-                              Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                              values.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
+                              values.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                              Uri collection;
+                              String labelPath;
+                              if (useDownloads) {
+                                  values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                                  collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                                  labelPath = "Download/" + filename;
+                              } else {
+                                  String rel = Environment.DIRECTORY_DOCUMENTS + "/WarungKu/" + folder;
+                                  values.put(MediaStore.MediaColumns.RELATIVE_PATH, rel);
+                                  collection = MediaStore.Files.getContentUri("external");
+                                  labelPath = "Documents/WarungKu/" + folder + "/" + filename;
+                              }
+                              Uri uri = getContentResolver().insert(collection, values);
                               if (uri != null) {
                                   try (OutputStream os = getContentResolver().openOutputStream(uri)) {
                                       if (os != null) {
                                           os.write(bytes);
                                           os.flush();
-                                          return "OK:Download/" + filename;
+                                          return "OK:" + labelPath;
                                       }
                                   }
                               }
                           } else {
-                              File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-                              if (!dir.exists()) dir.mkdirs();
-                              File out = new File(dir, filename);
+                              File baseDir = useDownloads
+                                  ? Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                                  : new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "WarungKu/" + folder);
+                              if (!baseDir.exists()) baseDir.mkdirs();
+                              File out = new File(baseDir, filename);
                               try (FileOutputStream fos = new FileOutputStream(out)) {
                                   fos.write(bytes);
                                   fos.flush();
-                                  return "OK:Download/" + filename;
+                                  String labelPath = useDownloads
+                                      ? "Download/" + filename
+                                      : "Documents/WarungKu/" + folder + "/" + filename;
+                                  return "OK:" + labelPath;
                               }
                           }
                       } catch (Exception e) {
