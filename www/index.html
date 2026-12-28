@@ -967,7 +967,12 @@
       <div style="font-size:19px; font-weight:800; color:var(--text); margin-bottom:4px;">WarungKu</div>
       <div style="font-size:12.5px; color:var(--primary-bright); font-weight:700; margin-bottom:12px;">Versi v1.2 • Abdroxzi</div>
       <div style="font-size:13px; color:var(--muted); line-height:1.5; margin-bottom:12px;">Aplikasi pencatatan modal murni, transfer/beli saldo, profit terpisah, dan pengeluaran harian dengan rekap cut-off jam 04:00 pagi.</div>
-      <div style="font-size:11.5px; color:var(--muted); line-height:1.45; margin-bottom:14px;">Export otomatis: <b>Documents/WarungKu/Backup</b> &amp; <b>Katalog</b>.</div>
+      <div style="font-size:11.5px; color:var(--muted); line-height:1.45; margin-bottom:8px;">Export otomatis: <b>Documents/WarungKu/Backup</b> &amp; <b>Katalog</b>.</div>
+      <div style="font-size:11px; color:var(--muted); line-height:1.4; margin-bottom:14px;">Repo: sopik613-sys/catatan-saldo-app • Build &amp; Release APK</div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <a class="btn btn-outline" href="https://github.com/sopik613-sys/catatan-saldo-app/releases/latest" target="_blank" rel="noopener noreferrer" style="padding:10px 12px; font-size:12.5px;">Cek Rilis Terbaru</a>
+        <button type="button" class="btn btn-outline" onclick="copyAboutInfo()" style="padding:10px 12px; font-size:12.5px;">Salin Info Versi</button>
+      </div>
       <a class="btn" href="https://wa.me/6287883896320?text=Halo%20Bang%20Rosi%2C%20saya%20mau%20tanya%20tentang%20aplikasi%20WarungKu" target="_blank" rel="noopener noreferrer" style="margin-bottom:12px;">
         <svg class="ico" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
         <span>Hubungi Bang Rosi</span>
@@ -2724,6 +2729,21 @@
         showPopup(text, 'success', 'Daftar Belanja');
       }
     }
+    async function copyAboutInfo() {
+      const info = [
+        'WarungKu v1.2 • Abdroxzi',
+        'Repo: sopik613-sys/catatan-saldo-app (main)',
+        'Workflow: Build & Release APK',
+        'Export: Documents/WarungKu/Backup & Katalog'
+      ].join('\n');
+      try {
+        await navigator.clipboard.writeText(info);
+        showToast('Info versi disalin', 'success');
+      } catch {
+        showPopup(info, 'success', 'Info Versi');
+      }
+    }
+
     // --- Init ---
     applyTheme();
     renderHome();
