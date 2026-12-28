@@ -221,46 +221,7 @@ jobs:
 
             APP_GRADLE="android/app/build.gradle"
             test -f "$APP_GRADLE"
-
-            # Backup & patch build.gradle dengan file sementara supaya tidak ada masalah escape YAML
-            cat <<'PATCH' > /tmp/patch_gradle.py
-            import re, sys
-            from pathlib import Path
-
-            gp = Path(sys.argv[1])
-            run_no = sys.argv[2]
-            txt = gp.read_text()
-
-            txt = re.sub(r'versionCode\s+\d+', f'versionCode {run_no}', txt, count=1)
-
-            if "signingConfigs" not in txt:
-                block = (
-                    "    signingConfigs {\n"
-                    "        release {\n"
-                    '            storeFile file("warungku-release.jks")\n'
-                    '            storePassword System.getenv("KEYSTORE_PASSWORD")\n'
-                    '            keyAlias System.getenv("KEY_ALIAS")\n'
-                    '            keyPassword System.getenv("KEY_PASSWORD")\n'
-                    "        }\n"
-                    "    }\n"
-                )
-                txt = re.sub(r'(android\s*\{\s*
-)', r'' + block, txt, count=1)
-
-            if "buildTypes" in txt and "signingConfig signingConfigs.release" not in txt:
-                txt = re.sub(
-                    r'(release\s*\{\s*
-)',
-                    r'                signingConfig signingConfigs.release
-',
-                    txt,
-                    count=1,
-                )
-
-            gp.write_text(txt)
-            PATCH
-            sed -i 's/^            //' /tmp/patch_gradle.py
-            python3 /tmp/patch_gradle.py "$APP_GRADLE" "$RUN_NUMBER"
+            python3 scripts/patch-gradle.py "$APP_GRADLE" "$RUN_NUMBER"
       - name: Assemble Release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
