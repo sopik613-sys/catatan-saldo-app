@@ -214,26 +214,51 @@ jobs:
             KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           run: |
             set -euo pipefail
+            mkdir -p android/app
             echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/warungku-release.jks
             keytool -list -keystore android/app/warungku-release.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+
             APP_GRADLE="android/app/build.gradle"
+            if [ ! -f "$APP_GRADLE" ]; then
+              echo "ERROR: $APP_GRADLE tidak ada setelah cap sync"
+              exit 1
+            fi
+
             sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" "$APP_GRADLE"
-            python3 - <<'EOF'
+
+            python3 - "$APP_GRADLE" <<'EOF'
+            import re, sys, textwrap
             from pathlib import Path
-            gp = Path("android/app/build.gradle")
+
+            gp = Path(sys.argv[1])
             txt = gp.read_text()
-            if "signingConfigs {" not in txt:
-                txt = txt.replace(
-                    "android {\n",
-                    "android {\n    signingConfigs {\n        release {\n            storeFile file(\"warungku-release.jks\")\n            storePassword System.getenv(\"KEYSTORE_PASSWORD\")\n            keyAlias System.getenv(\"KEY_ALIAS\")\n            keyPassword System.getenv(\"KEY_PASSWORD\")\n        }\n    }\n",
-                    1,
-                )
-            if "buildTypes {" in txt and "signingConfig signingConfigs.release" not in txt:
-                txt = txt.replace(
-                    "release {\n",
-                    "release {\n                signingConfig signingConfigs.release\n",
-                    1,
-                )
+
+            if "signingConfigs" not in txt:
+                block = textwrap.dedent('''
+                    signingConfigs {
+                        release {
+                            storeFile file("warungku-release.jks")
+                            storePassword System.getenv("KEYSTORE_PASSWORD")
+                            keyAlias System.getenv("KEY_ALIAS")
+                            keyPassword System.getenv("KEY_PASSWORD")
+                        }
+                    }
+                ''').strip()
+                txt = re.sub(r'(android\s*\{)', r'
+    ' + block.replace('
+', '
+    '), txt, count=1)
+
+            if "buildTypes" in txt:
+                if re.search(r'release\s*\{', txt) and "signingConfig signingConfigs.release" not in txt:
+                    txt = re.sub(
+                        r'(release\s*\{)',
+                        r'
+                signingConfig signingConfigs.release',
+                        txt,
+                        count=1,
+                    )
+
             gp.write_text(txt)
             EOF
       - name: Assemble Release APK
