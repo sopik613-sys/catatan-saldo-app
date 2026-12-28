@@ -1,4 +1,4 @@
-name: Build & Release Debug APK
+name: Build & Release APK
 
 on:
   push:
@@ -276,12 +276,12 @@ jobs:
         run: cd android && ./gradlew assembleRelease
       - name: Prepare Release APK
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk ./warungku-debug.apk
+          cp android/app/build/outputs/apk/release/app-release.apk ./warungku-release.apk
           echo "TAG_NAME=latest" >> "$GITHUB_ENV"
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG_NAME }}
-          name: WarungKu (Latest Debug APK)
-          body: "Debug APK otomatis dari workflow WarungKu (Abdroxzi)."
+          name: WarungKu (Latest Release APK)
+          body: "Release APK otomatis dari workflow WarungKu (Abdroxzi)."
           make_latest: true
-          files: warungku-debug.apk
+          files: warungku-release.apk
