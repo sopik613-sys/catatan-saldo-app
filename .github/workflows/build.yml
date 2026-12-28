@@ -206,7 +206,7 @@ jobs:
           }
           JAVA
           npx cap sync android
-        - name: Decode release keystore & bump versionCode
+      - name: Decode release keystore & bump versionCode
           env:
             KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
             KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
