@@ -22,6 +22,7 @@ jobs:
           java-version: "21"
       - name: Install & Sync Capacitor
         run: |
+          set -euo pipefail
           npm ci || npm install
           if [ ! -f "capacitor.config.json" ]; then
             npx cap init "WarungKu" "com.abdroxzi.warungku" --web-dir www
@@ -38,10 +39,10 @@ jobs:
             python3 -c "import PIL" 2>/dev/null || python3 -m pip install --break-system-packages --quiet pillow
             python3 scripts/apply-warungku-icon.py
           fi
-          # Tambahkan library BiometricPrompt Android jika belum ada
           if ! grep -q "androidx.biometric:biometric" android/app/build.gradle; then
             sed -i "/dependencies {/a \    implementation 'androidx.biometric:biometric:1.1.0'" android/app/build.gradle
           fi
+          mkdir -p android/app/src/main/java/com/abdroxzi/warungku
           cat << 'JAVA' > android/app/src/main/java/com/abdroxzi/warungku/MainActivity.java
           package com.abdroxzi.warungku;
 
@@ -51,9 +52,6 @@ jobs:
           import android.os.Bundle;
           import android.os.Environment;
           import android.provider.MediaStore;
-          import java.io.FileOutputStream;
-          import java.io.OutputStream;
-          import java.nio.charset.StandardCharsets;
           import android.webkit.JavascriptInterface;
           import android.webkit.WebView;
           import androidx.annotation.NonNull;
@@ -62,9 +60,11 @@ jobs:
           import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
           import java.io.File;
-                  import org.json.JSONObject;
-                  import org.json.JSONObject;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
+          import java.nio.charset.StandardCharsets;
           import java.util.concurrent.Executor;
+          import org.json.JSONObject;
 
           public class MainActivity extends BridgeActivity {
               @Override
@@ -207,21 +207,55 @@ jobs:
           JAVA
           npx cap sync android
       - name: Decode release keystore & bump versionCode
-          env:
-            KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-            KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-            KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-            KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-            RUN_NUMBER: ${{ github.run_number }}
-          run: |
-            set -euo pipefail
-            mkdir -p android/app
-            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/warungku-release.jks
-            keytool -list -keystore android/app/warungku-release.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          mkdir -p android/app
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/warungku-release.jks
+          keytool -list -keystore android/app/warungku-release.jks -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
 
-            APP_GRADLE="android/app/build.gradle"
-            test -f "$APP_GRADLE"
-            python3 scripts/patch-gradle.py "$APP_GRADLE" "$RUN_NUMBER"
+          APP_GRADLE="android/app/build.gradle"
+          test -f "$APP_GRADLE"
+
+          python3 - "$APP_GRADLE" "$RUN_NUMBER" <<'PY'
+          import re, sys
+          from pathlib import Path
+
+          gp = Path(sys.argv[1])
+          run_no = sys.argv[2]
+          txt = gp.read_text(encoding="utf-8")
+
+          txt = re.sub(r"versionCode\s+\d+", f"versionCode {run_no}", txt, count=1)
+
+          signing_block = (
+              "    signingConfigs {\n"
+              "        release {\n"
+              '            storeFile file("warungku-release.jks")\n'
+              '            storePassword System.getenv("KEYSTORE_PASSWORD")\n'
+              '            keyAlias System.getenv("KEY_ALIAS")\n'
+              '            keyPassword System.getenv("KEY_PASSWORD")\n'
+              "        }\n"
+              "    }\n"
+          )
+
+          if "signingConfigs {" not in txt and "signingConfigs{" not in txt:
+              txt = re.sub(r"(android\s*\{\s*\n)", r"\1" + signing_block, txt, count=1)
+
+          if "buildTypes" in txt and "signingConfig signingConfigs.release" not in txt:
+              txt = re.sub(
+                  r"(release\s*\{\s*\n)",
+                  r"\1                signingConfig signingConfigs.release\n",
+                  txt,
+                  count=1,
+              )
+
+          gp.write_text(txt, encoding="utf-8")
+          PY
       - name: Assemble Release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
