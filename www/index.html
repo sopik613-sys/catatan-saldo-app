@@ -1029,6 +1029,7 @@
     const defaultData = {
       modalBalance: 0,
       transactions: [],
+      shiftSnapshots: {},
       settings: { theme: 'dark', fingerprint: false }
     };
 
@@ -1053,6 +1054,9 @@
         return {
           modalBalance: Number(parsed.modalBalance) || 0,
           transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+          shiftSnapshots: (parsed.shiftSnapshots && typeof parsed.shiftSnapshots === 'object' && !Array.isArray(parsed.shiftSnapshots))
+            ? parsed.shiftSnapshots
+            : {},
           settings: Object.assign({ theme: 'dark', fingerprint: false }, parsed.settings || {})
         };
       } catch {
@@ -1082,6 +1086,46 @@
     function saveData() {
       historyDirty = true;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function ensureShiftSnapshots() {
+      if (!data.shiftSnapshots || typeof data.shiftSnapshots !== 'object' || Array.isArray(data.shiftSnapshots)) {
+        data.shiftSnapshots = {};
+      }
+      const todayKey = getBizDateKey();
+      const map = new Map();
+      data.transactions.forEach(t => {
+        const k = getBizDateKey(t.ts);
+        if (!map.has(k)) map.set(k, { key: k, modalCut: 0, adj: 0 });
+        const r = map.get(k);
+        if (t.type === 'trx') r.modalCut += (Number(t.nominal) || 0) + (Number(t.costFee) || 0);
+        else if (t.type === 'adjust') r.adj += Number(t.nominal) || 0;
+      });
+      if (!map.has(todayKey)) map.set(todayKey, { key: todayKey, modalCut: 0, adj: 0 });
+
+      const rows = [...map.values()].sort((a, b) => b.key.localeCompare(a.key));
+      let runningModal = Number.isFinite(Number(data.modalBalance)) ? Number(data.modalBalance) : 0;
+      let changed = false;
+
+      rows.forEach(r => {
+        const calcAkhir = runningModal;
+        const calcAwal = calcAkhir + r.modalCut - r.adj;
+        if (r.key !== todayKey) {
+          if (!data.shiftSnapshots[r.key]) {
+            data.shiftSnapshots[r.key] = {
+              modalAwal: calcAwal,
+              modalAkhir: calcAkhir,
+              lockedAt: Date.now()
+            };
+            changed = true;
+          }
+          runningModal = Number(data.shiftSnapshots[r.key].modalAwal) || calcAwal;
+        } else {
+          runningModal = calcAwal;
+        }
+      });
+
+      if (changed) saveData();
     }
 
     function rupiah(n) {
@@ -1541,6 +1585,7 @@
     }
 
     function renderWallet() {
+      ensureShiftSnapshots();
       syncSaldoLabels();
       const el = document.getElementById('dailyLogList');
       if (!el) return;
@@ -1574,10 +1619,11 @@
       let runningModal = Number.isFinite(Number(data.modalBalance)) ? Number(data.modalBalance) : 0;
 
       el.innerHTML = rows.map(r => {
-        const modalAkhir = Number.isFinite(runningModal) ? runningModal : 0;
+        const snap = (r.key !== todayKey && data.shiftSnapshots && data.shiftSnapshots[r.key]) ? data.shiftSnapshots[r.key] : null;
+        const modalAkhir = snap ? (Number(snap.modalAkhir) || 0) : (Number.isFinite(runningModal) ? runningModal : 0);
         const cut = Number.isFinite(r.modalCut) ? r.modalCut : 0;
         const adj = Number.isFinite(r.adj) ? r.adj : 0;
-        const modalAwal = modalAkhir + cut - adj;
+        const modalAwal = snap ? (Number(snap.modalAwal) || 0) : (modalAkhir + cut - adj);
         runningModal = Number.isFinite(modalAwal) ? modalAwal : 0;
         const isLive = r.key === todayKey;
         const netChange = r.adj - r.modalCut;
@@ -1828,6 +1874,7 @@
         exportedAt: new Date().toISOString(),
         modalBalance: Number(data.modalBalance) || 0,
         transactions: Array.isArray(data.transactions) ? data.transactions : [],
+        shiftSnapshots: data.shiftSnapshots || {},
         extras: {
           katalog: loadKatalog(),
           belanja: loadBelanja(),
@@ -1882,6 +1929,9 @@
           data = {
             modalBalance: nextModal,
             transactions: sanitizeImportedTransactions(parsed.transactions),
+            shiftSnapshots: (parsed.shiftSnapshots && typeof parsed.shiftSnapshots === 'object' && !Array.isArray(parsed.shiftSnapshots))
+              ? parsed.shiftSnapshots
+              : {},
             settings: Object.assign({}, data.settings, {
               theme: data.settings.theme,
               fingerprint: data.settings.fingerprint
