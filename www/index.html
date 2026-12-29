@@ -1883,7 +1883,7 @@
         }
       };
       const jsonStr = JSON.stringify(payload, null, 2);
-      const filename = `backup-warungku-${new Date().toISOString().slice(0, 10)}.json`;
+      const filename = buildUniqueJsonFilename('backup-warungku');
 
       closeModal('backupModal');
       saveJsonFile(filename, jsonStr, 'Export Berhasil', 'Export Gagal', 'Backup JSON diunduh (mode browser).', 'Backup');
@@ -2185,6 +2185,14 @@
       openModal('confirmModal');
     }
 
+    function buildUniqueJsonFilename(prefix) {
+      const now = new Date();
+      const datePart = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      const timePart = String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0') + String(now.getSeconds()).padStart(2, '0');
+      const randPart = Math.random().toString(36).slice(2, 6);
+      return `${prefix}-${datePart}_${timePart}-${randPart}.json`;
+    }
+
     function saveJsonFile(filename, jsonStr, okTitle, errTitle, browserMsg, target = 'Download') {
       if (window.AndroidFile && (typeof window.AndroidFile.saveJsonToFolder === 'function' || typeof window.AndroidFile.saveJson === 'function')) {
         try {
@@ -2394,7 +2402,7 @@
         return;
       }
       const jsonStr = JSON.stringify(list, null, 2);
-      const filename = `katalog-harga-${new Date().toISOString().slice(0, 10)}.json`;
+      const filename = buildUniqueJsonFilename('katalog-harga');
       saveJsonFile(filename, jsonStr, 'Export Berhasil', 'Export Gagal', 'Katalog JSON diunduh (mode browser).', 'Katalog');
     }
 
