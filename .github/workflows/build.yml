@@ -257,6 +257,7 @@ jobs:
           txt = gp.read_text(encoding="utf-8")
 
           txt = re.sub(r"versionCode\s+\d+", f"versionCode {run_no}", txt, count=1)
+          txt = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.2"', txt, count=1)
 
           signing_block = (
               "    signingConfigs {\n"
