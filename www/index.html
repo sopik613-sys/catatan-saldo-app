@@ -940,6 +940,18 @@
         <div class="preview-row"><span>Lokasi Simpan</span><strong>Documents/WarungKu/Backup</strong></div>
       </div>
       <div class="settings-list" style="box-shadow:none; margin-bottom:12px;">
+        <button type="button" class="setting-row" onclick="toggleBackupCatalog()" style="padding:14px;">
+          <div class="setting-left">
+            <div class="setting-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
+            <div>
+              <div class="setting-title" style="font-size:14px;">Sertakan Katalog</div>
+              <div class="setting-sub" id="backupCatalogSub">Nonaktif • backup lebih ringan</div>
+            </div>
+          </div>
+          <div class="switch" id="backupCatalogSwitch"></div>
+        </button>
+      </div>
+      <div class="settings-list" style="box-shadow:none; margin-bottom:12px;">
         <button class="setting-row" onclick="exportBackup()" style="padding:14px;">
           <div class="setting-left">
             <div class="setting-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg></div>
@@ -1862,9 +1874,30 @@
     }
 
     // --- Backup & Reset ---
+    let backupIncludeCatalog = false;
+
+    function syncBackupCatalogSwitch() {
+      const sw = document.getElementById('backupCatalogSwitch');
+      const sub = document.getElementById('backupCatalogSub');
+      if (sw) sw.classList.toggle('on', !!backupIncludeCatalog);
+      if (sub) {
+        const katCount = loadKatalog().length;
+        sub.textContent = backupIncludeCatalog
+          ? `Aktif • ikut bawa ${katCount} item katalog`
+          : 'Nonaktif • backup lebih ringan';
+      }
+    }
+
+    function toggleBackupCatalog() {
+      backupIncludeCatalog = !backupIncludeCatalog;
+      syncBackupCatalogSwitch();
+    }
+
     function openBackupModal() {
       const cnt = document.getElementById('backupTrxCount');
       if (cnt) cnt.textContent = (Array.isArray(data.transactions) ? data.transactions.length : 0) + ' data';
+      backupIncludeCatalog = false;
+      syncBackupCatalogSwitch();
       openModal('backupModal');
     }
 
@@ -1875,12 +1908,14 @@
         modalBalance: Number(data.modalBalance) || 0,
         transactions: Array.isArray(data.transactions) ? data.transactions : [],
         shiftSnapshots: data.shiftSnapshots || {},
-        extras: {
-          katalog: loadKatalog(),
-          belanja: loadBelanja(),
-          presets: getExpPresets(),
-          freq: loadBelanjaFreq()
-        }
+        extras: Object.assign(
+          {
+            belanja: loadBelanja(),
+            presets: getExpPresets(),
+            freq: loadBelanjaFreq()
+          },
+          backupIncludeCatalog ? { katalog: loadKatalog() } : {}
+        )
       };
       const jsonStr = JSON.stringify(payload, null, 2);
       const filename = buildUniqueJsonFilename('backup-warungku');
